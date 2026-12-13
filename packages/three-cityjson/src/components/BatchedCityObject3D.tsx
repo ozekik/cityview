@@ -37,7 +37,7 @@ export default function BatchedCityObject3D({
   onClick?: (ev: ThreeEvent<MouseEvent>) => void;
   onPointerMove?: (ev: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (ev: ThreeEvent<PointerEvent>) => void;
-} & ThreeElements["batchedMesh"]) {
+} & Omit<ThreeElements["batchedMesh"], "args">) {
   const [, setOrigin] = useAtom(originAtom);
 
   const [needsUpdate, setNeedsUpdate] = useState(true);
