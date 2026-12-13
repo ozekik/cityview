@@ -12,16 +12,33 @@ include = ["cityview/static/*.js", "cityview/static/*.css"]
 
 [tool.poetry.dependencies]
 python = "^3.9"
-anywidget = {extras = ["dev"], version = "^0.9.13"}
+anywidget = [
+  {extras = ["dev"], version = ">=0.9.13,<0.10", python = "<3.10"},
+  {extras = ["dev"], version = ">=0.9.13,<0.12", python = ">=3.10"},
+]
 
 [tool.poetry.group.dev.dependencies]
-ipykernel = "^6.29.4"
-jupyterlab = "^4.1.5"
+ipykernel = [
+  {version = "^6.31.0", python = "<3.10"},
+  {version = "^7.3.0", python = ">=3.10,<3.11"},
+  {version = "^7.4.0", python = ">=3.11"},
+]
+jupyterlab = [
+  {version = "~4.5.11", python = "<3.10"},
+  {version = "^4.6.7", python = ">=3.10"},
+]
 
 [tool.poetry.group.test.dependencies]
-pytest = "^8.1.1"
-coverage = { extras = ["toml"], version = "^7.4.4" }
-pytest-cov = "^4.1.0"
+pytest = [
+  {version = "^8.4.2", python = "<3.10"},
+  {version = "^9.2.0", python = ">=3.10"},
+]
+coverage = [
+  {extras = ["toml"], version = "~7.10.7", python = "<3.10"},
+  {extras = ["toml"], version = "~7.16.2", python = ">=3.10,<3.11"},
+  {extras = ["toml"], version = "^7.18.0", python = ">=3.11"},
+]
+pytest-cov = "^7.1.0"
 
 [build-system]
 requires = ["poetry-core"]
