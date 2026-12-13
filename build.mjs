@@ -1,10 +1,16 @@
 // Derived from https://github.com/developmentseed/lonboard/blob/main/build.mjs (MIT)
 // build.js
+import { fileURLToPath } from "node:url";
 import esbuild from "esbuild";
 
 esbuild.build({
   entryPoints: ["./src/widget.tsx"], // , "./src/widget.css"],
   bundle: true,
+  alias: {
+    "three-cityjson": fileURLToPath(
+      new URL("./packages/three-cityjson/src/index.ts", import.meta.url),
+    ),
+  },
   minify: true,
   target: ["es2020"],
   outdir: "cityview/static/",
