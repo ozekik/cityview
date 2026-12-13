@@ -5,6 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as threeCityjson from "three-cityjson";
 import { WidgetView, deserializeLayer } from "./widget";
 
+vi.mock("three-cityjson", async () => {
+  const { CityJSONLayer } = await import(
+    "../packages/three-cityjson/src/layers/CityJSONLayer"
+  );
+  return { CityJSONLayer, MapView: vi.fn(), VirtualView: vi.fn() };
+});
+
 vi.mock("@anywidget/react", () => {
   const state = new Map<string, [any, (value: any) => void]>();
 
