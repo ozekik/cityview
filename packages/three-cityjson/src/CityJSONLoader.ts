@@ -9,7 +9,7 @@ import {
 } from "three";
 import { Earcut } from "three/src/extras/Earcut.js";
 
-import { CityJSON, CityObject, Point3D } from "./types/CityJSON";
+import { CityJSON, Point3D } from "./types/CityJSON";
 import { computeMatrix, getCentroid, getNewellsNormal, to2d } from "./utils";
 
 type Result = {
@@ -19,7 +19,7 @@ type Result = {
   origin: Point3D;
 };
 
-class CityJSONLoader extends Loader {
+class CityJSONLoader extends Loader<Result> {
   format: "cityjson" | "cityjsonseq" = "cityjson";
 
   load(
@@ -36,11 +36,15 @@ class CityJSONLoader extends Loader {
       url,
       (text) => {
         try {
-          if (url.endsWith("jsonl") || url.endsWith("#format=seq")) {
-            this.format = "cityjsonseq";
+          if (typeof text !== "string") {
+            throw new TypeError("Expected CityJSON text");
           }
-          console.log("format", this.format);
-          onLoad(this.parse(text));
+          const path = url.split(/[?#]/, 1)[0].toLowerCase();
+          const format =
+            path.endsWith("jsonl") || url.endsWith("#format=seq")
+              ? "cityjsonseq"
+              : this.format;
+          onLoad(this.parse(text, format));
         } catch (err) {
           if (onError) {
             onError(err);
@@ -73,7 +77,7 @@ class CityJSONLoader extends Loader {
   }
 
   _CityObjectsToGeometries(
-    cityObjects: CityObject[],
+    cityObjects: CityJSON["CityObjects"],
     vertices: Point3D[],
     origin: Point3D | null = null,
   ): BufferGeometry[] {
@@ -237,43 +241,40 @@ class CityJSONLoader extends Loader {
     indexCount: number;
     origin: Point3D;
   } {
-    function readlines(
-      text: string,
-      skip = 0,
-      cb: (line: string) => void,
-    ): void {
-      const delim = "\n";
-      let i, j;
-      i = j = 0;
-      let count = 0;
-      while ((j = text.indexOf(delim, i)) !== -1) {
-        // console.log(text.substring(i, j));
-        if (skip <= count) {
-          cb(text.substring(i, j));
+    function* features(): Generator<CityJSON> {
+      let isHeader = true;
+      for (let start = 0; start < text.length; ) {
+        const newline = text.indexOf("\n", start);
+        const end = newline === -1 ? text.length : newline;
+        const line = text.slice(start, end).trim();
+        start = end + 1;
+        if (!line) continue;
+        if (isHeader) {
+          isHeader = false;
+          continue;
         }
-        count++;
-        i = j + 1;
+        yield JSON.parse(line);
       }
     }
 
-    // Compute origin
+    // Use one origin for every feature rather than shifting each mesh separately.
     const origins: Point3D[] = [];
-    readlines(text, 1, (line) => {
-      const cityjson = JSON.parse(line);
-      const vertices = cityjson.vertices;
-      const _origin = getCentroid(vertices);
-      origins.push(_origin);
-    });
-    const origin = getCentroid(origins);
+    for (const { vertices } of features()) {
+      if (vertices.length) origins.push(getCentroid(vertices));
+    }
+    const origin: Point3D = origins.length ? getCentroid(origins) : [0, 0, 0];
 
-    let geometries: BufferGeometry[] = [];
-    readlines(text, 1, (line) => {
-      const cityjson = JSON.parse(line);
-      const cityObjects = cityjson.CityObjects;
-      const vertices = cityjson.vertices;
-      const g = this._CityObjectsToGeometries(cityObjects, vertices, origin);
-      geometries = geometries.concat(g);
-    });
+    const geometries: BufferGeometry[] = [];
+    for (const { CityObjects, vertices } of features()) {
+      if (!vertices.length) continue;
+      for (const geometry of this._CityObjectsToGeometries(
+        CityObjects,
+        vertices,
+        origin,
+      )) {
+        geometries.push(geometry);
+      }
+    }
 
     const vertexCount = geometries.reduce((acc, geometry) => {
       return acc + geometry.attributes.position.count;
@@ -282,40 +283,7 @@ class CityJSONLoader extends Loader {
       return acc + (geometry.index?.count || 0);
     }, 0);
 
-    return { geometries, vertexCount, indexCount, origin } as Result;
-
-    // const lines = text.split("\n");
-    // const vertices = [];
-    // const colors = [];
-    // const color = new Color();
-    // for (let line of lines) {
-    //   line = line.trim();
-    //   if (line.charAt(0) === "#") continue; // skip comments
-    //   const lineValues = line.split(/\s+/);
-    //   if (lineValues.length === 3) {
-    //     // XYZ
-    //     vertices.push(parseFloat(lineValues[0]));
-    //     vertices.push(parseFloat(lineValues[1]));
-    //     vertices.push(parseFloat(lineValues[2]));
-    //   }
-    //   if (lineValues.length === 6) {
-    //     // XYZRGB
-    //     vertices.push(parseFloat(lineValues[0]));
-    //     vertices.push(parseFloat(lineValues[1]));
-    //     vertices.push(parseFloat(lineValues[2]));
-    //     const r = parseFloat(lineValues[3]) / 255;
-    //     const g = parseFloat(lineValues[4]) / 255;
-    //     const b = parseFloat(lineValues[5]) / 255;
-    //     color.set(r, g, b).convertSRGBToLinear();
-    //     colors.push(color.r, color.g, color.b);
-    //   }
-    // }
-    // const geometry = new BufferGeometry();
-    // geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-    // if (colors.length > 0) {
-    //   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    // }
-    // return geometry;
+    return { geometries, vertexCount, indexCount, origin };
   }
 
   _parse(text: string): {
@@ -492,13 +460,13 @@ class CityJSONLoader extends Loader {
     return { geometries, vertexCount, indexCount, origin } as Result;
   }
 
-  parse(text: string): {
+  parse(text: string, format = this.format): {
     geometries: BufferGeometry[];
     vertexCount: number;
     indexCount: number;
     origin: Point3D;
   } {
-    if (this.format === "cityjsonseq") {
+    if (format === "cityjsonseq") {
       return this._parse_seq(text);
     } else {
       return this._parse(text);
