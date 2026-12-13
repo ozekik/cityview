@@ -1,7 +1,7 @@
 import { ReactNode, useMemo } from "react";
 
 import { AdaptiveDpr } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
+import type { CityObjectEvent } from "./BatchedCityObject3D";
 import { Canvas } from "@react-three/fiber";
 import { DirectionalLight } from "three";
 
@@ -23,7 +23,7 @@ export default function VirtualView({
   layers: CityJSONLayer[];
   theme: "light" | "dark";
   background?: string;
-  onClick?: (ev: ThreeEvent<MouseEvent>) => void;
+  onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
   children?: ReactNode;
 }) {
   // const [origin] = useAtom(originAtom);

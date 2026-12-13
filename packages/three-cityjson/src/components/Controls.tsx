@@ -1,16 +1,15 @@
-import { useRef } from "react";
+import { type ComponentRef, useRef } from "react";
 
 import { MapControls, TrackballControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 
 export default function Controls() {
-  const mapControlsRef = useRef(null);
-  const zoomControlsRef = useRef(null);
+  const mapControlsRef = useRef<ComponentRef<typeof MapControls>>(null);
+  const zoomControlsRef = useRef<ComponentRef<typeof TrackballControls>>(null);
 
   useFrame(() => {
     if (!mapControlsRef.current || !zoomControlsRef.current) return;
-    const target = mapControlsRef.current.target;
-    zoomControlsRef.current.target = target;
+    zoomControlsRef.current.target.copy(mapControlsRef.current.target);
   });
 
   return (

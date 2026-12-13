@@ -6,3 +6,5 @@ import { CityJSONLayer } from "./layers/CityJSONLayer";
 // export default CityJSONLoader;
 export { CityJSONLayer, CityJSONLoader, MapView, VirtualView };
 
+
+export type { CityObjectEvent } from "./components/BatchedCityObject3D";

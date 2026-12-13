@@ -9,10 +9,12 @@ const url = "/sample/daiba_sta.city.jsonl";
 
 function App() {
   // const mode: "map" | "virtual" = "virtual";
-  const { mode, theme } = useControls({
+  const { mode, theme: selectedTheme } = useControls({
     mode: { options: { virtual: "virtual", map: "map" } },
     theme: { options: { light: "light", dark: "dark" } },
   });
+
+  const theme = selectedTheme === "dark" ? "dark" : "light";
 
   const [layers, setLayers] = useState<CityJSONLayer[]>([]);
 

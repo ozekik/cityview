@@ -1,8 +1,9 @@
 import { act, render, waitFor } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 import * as threeCityjson from "three-cityjson";
+import { BufferGeometry } from "three";
 import { WidgetView, deserializeLayer } from "./widget";
 
 vi.mock("three-cityjson", async () => {
@@ -56,8 +57,8 @@ vi.mock("react-shadow", () => {
   };
 });
 
-let mapViewSpy: vi.SpyInstance;
-let virtualViewSpy: vi.SpyInstance;
+let mapViewSpy: MockInstance<typeof threeCityjson.MapView>;
+let virtualViewSpy: MockInstance<typeof threeCityjson.VirtualView>;
 
 declare module "@anywidget/react" {
   export function __setModelState(
@@ -130,12 +131,12 @@ describe("WidgetView", () => {
     vi.clearAllMocks();
     mapViewSpy = vi
       .spyOn(threeCityjson, "MapView")
-      .mockImplementation((props: any) => {
+      .mockImplementation(() => {
         return React.createElement("div", { "data-testid": "map-view" });
       });
     virtualViewSpy = vi
       .spyOn(threeCityjson, "VirtualView")
-      .mockImplementation((props: any) => {
+      .mockImplementation(() => {
         return React.createElement("div", { "data-testid": "virtual-view" });
       });
   });
@@ -163,7 +164,7 @@ describe("WidgetView", () => {
     });
 
     expect(virtualViewSpy).not.toHaveBeenCalled();
-    const lastCall = mapViewSpy.mock.calls.at(-1)![0];
+    const lastCall = mapViewSpy.mock.lastCall![0];
     expect(lastCall.layers).toHaveLength(1);
     expect(lastCall.theme).toBe("dark");
     expect(lastCall.mapStyle).toBe("dark");
@@ -185,7 +186,7 @@ describe("WidgetView", () => {
     });
 
     expect(mapViewSpy).not.toHaveBeenCalled();
-    const lastCall = virtualViewSpy.mock.calls.at(-1)![0];
+    const lastCall = virtualViewSpy.mock.lastCall![0];
     expect(lastCall.layers).toHaveLength(1);
     expect(lastCall.theme).toBe("light");
   });
@@ -215,22 +216,29 @@ describe("WidgetView", () => {
       expect(mapViewSpy).toHaveBeenCalled();
     });
 
-    const lastCall = mapViewSpy.mock.calls.at(-1)![0];
+    const lastCall = mapViewSpy.mock.lastCall![0];
+
+    const geometry = new BufferGeometry();
+    geometry.userData = { selected: true, identifier: "feature-1" };
+    // Only the widget's click payload is relevant; no WebGL event is emitted here.
+    const event = {
+      geometries: [geometry],
+      batchId: 4,
+      geometryId: 0,
+    } satisfies Pick<
+      threeCityjson.CityObjectEvent<MouseEvent>,
+      "geometries" | "batchId" | "geometryId"
+    >;
 
     await act(async () => {
-      lastCall.onClick({
-        geometries: [
-          {
-            userData: {
-              selected: true,
-              identifier: "feature-1",
-            },
-          },
-        ],
-        batchId: 0,
-      });
+      lastCall.onClick?.(event as threeCityjson.CityObjectEvent<MouseEvent>);
+      lastCall.onClick?.({
+        ...event,
+        geometryId: undefined,
+      } as threeCityjson.CityObjectEvent<MouseEvent>);
     });
 
-    expect(clickSetter).toHaveBeenCalledWith({ identifier: "feature-1" });
+    expect(clickSetter).toHaveBeenCalledExactlyOnceWith({ identifier: "feature-1" });
+    expect(geometry.userData.selected).toBe(true);
   });
 });

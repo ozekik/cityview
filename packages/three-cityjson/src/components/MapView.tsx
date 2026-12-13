@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 
 import { AdaptiveDpr } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
+import type { CityObjectEvent } from "./BatchedCityObject3D";
 import { useThree } from "@react-three/fiber";
 import { DirectionalLight } from "three";
 
@@ -51,8 +51,8 @@ export default function MapView({
   layers: CityJSONLayer[];
   children?: React.ReactNode;
   theme: "light" | "dark";
-  mapStyle?: "light" | "dark";
-  onClick?: (ev: ThreeEvent<MouseEvent>) => void;
+  mapStyle?: string;
+  onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
 }) {
   const [origin] = useAtom(originAtom);
 
@@ -65,7 +65,9 @@ export default function MapView({
   }, [themeName]);
 
   const mapStyle = useMemo(() => {
-    return MAP_STYLES[_mapStyle] || _mapStyle;
+    return _mapStyle === "light" || _mapStyle === "dark"
+      ? MAP_STYLES[_mapStyle]
+      : _mapStyle;
   }, [_mapStyle]);
 
   // useEffect(() => {

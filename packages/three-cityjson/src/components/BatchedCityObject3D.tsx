@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type ThreeElements, type ThreeEvent, useLoader } from "@react-three/fiber";
-import { BatchedMesh, Color, Float32BufferAttribute } from "three";
+import { BatchedMesh, type BufferGeometry, Color, Float32BufferAttribute } from "three";
 
 import { useMap } from "react-three-map/maplibre";
 
@@ -10,16 +10,13 @@ import { originAtom } from "../store";
 
 import { CityJSONLoader } from "../CityJSONLoader";
 
-function useExtendedHandler(handler: any, extraProperties: any) {
-  if (!handler) return undefined;
 
-  return useCallback(
-    (ev: any) => {
-      handler && handler({ ...ev, ...extraProperties });
-    },
-    [handler, extraProperties],
-  );
-}
+export type CityObjectEvent<TEvent> = ThreeEvent<TEvent> & {
+  geometries: BufferGeometry[];
+  geometryId?: number;
+};
+
+type CityObjectHandler<TEvent> = (event: CityObjectEvent<TEvent>) => void;
 
 export default function BatchedCityObject3D({
   url,
@@ -34,10 +31,10 @@ export default function BatchedCityObject3D({
 }: {
   url: string;
   colors?: { default: string; select: string };
-  onClick?: (ev: ThreeEvent<MouseEvent>) => void;
-  onPointerMove?: (ev: ThreeEvent<PointerEvent>) => void;
-  onPointerOut?: (ev: ThreeEvent<PointerEvent>) => void;
-} & Omit<ThreeElements["batchedMesh"], "args">) {
+  onClick?: CityObjectHandler<MouseEvent>;
+  onPointerMove?: CityObjectHandler<PointerEvent>;
+  onPointerOut?: CityObjectHandler<PointerEvent>;
+} & Omit<ThreeElements["batchedMesh"], "args" | "onClick" | "onPointerMove" | "onPointerOut">) {
   const [, setOrigin] = useAtom(originAtom);
 
   const [needsUpdate, setNeedsUpdate] = useState(true);
@@ -129,17 +126,25 @@ export default function BatchedCityObject3D({
     }
   }, [colors]);
 
-  const handlePointerMove = useExtendedHandler(onPointerMove, { geometries });
-  const handlePointerOut = useExtendedHandler(onPointerOut, { geometries });
-
-  const handleUserClick = useExtendedHandler(onClick, { geometries });
+  const extendEvent = useCallback(
+    <TEvent,>(ev: ThreeEvent<TEvent>): CityObjectEvent<TEvent> => ({
+      ...ev,
+      geometries,
+      geometryId:
+        ev.batchId === undefined
+          ? undefined
+          : meshRef.current.getGeometryIdAt(ev.batchId),
+    }),
+    [geometries],
+  );
 
   const handleClick = useCallback(
     (ev: ThreeEvent<MouseEvent>) => {
-      const instanceId = ev.batchId;
-      if (instanceId === undefined) return;
-      const geometryId = meshRef.current.getGeometryIdAt(instanceId);
+      const event = extendEvent(ev);
+      if (event.geometryId === undefined) return;
+      const geometryId = event.geometryId;
       const geom = geometries[geometryId];
+      if (!geom) return;
       geom.userData.selected = !geom.userData.selected;
       const updatedColor = new Color(
         geom.userData.selected ? colors.select : colors.default,
@@ -156,11 +161,9 @@ export default function BatchedCityObject3D({
       geom.setAttribute("color", new Float32BufferAttribute(colorArray, 3));
       meshRef.current.setGeometryAt(geometryId, geom);
 
-      if (handleUserClick) {
-        handleUserClick(ev);
-      }
+      onClick?.(event);
     },
-    [handleUserClick, colors, geometries],
+    [onClick, colors, extendEvent, geometries],
   );
 
   if (!geometries) return null;
@@ -173,8 +176,8 @@ export default function BatchedCityObject3D({
         // scale={[20, 20, 20]}
         // position={[0, 0, 0]}
         onClick={handleClick}
-        onPointerMove={handlePointerMove}
-        onPointerOut={handlePointerOut}
+        onPointerMove={onPointerMove && ((ev) => onPointerMove(extendEvent(ev)))}
+        onPointerOut={onPointerOut && ((ev) => onPointerOut(extendEvent(ev)))}
         {...props}
       >
         {/* <batchedStandardMaterial ref={matRef} args={[data.length]} /> */}

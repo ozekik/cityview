@@ -2,8 +2,7 @@ import { useCallback, useState } from "react";
 
 import { Html } from "@react-three/drei";
 
-import type { ThreeEvent } from "@react-three/fiber";
-import BatchedCityObject3D from "./BatchedCityObject3D";
+import BatchedCityObject3D, { type CityObjectEvent } from "./BatchedCityObject3D";
 
 export default function TooltipCityObject3D({
   url,
@@ -12,6 +11,7 @@ export default function TooltipCityObject3D({
 }: {
   url: string;
   colors: { default: string; select: string };
+  onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
 }) {
   const [hovered, hover] = useState<number>();
   const [displayValue, setDisplayValue] = useState<string>();
@@ -20,20 +20,15 @@ export default function TooltipCityObject3D({
     y: number;
     z: number;
   }>();
-  const [geometries, setGeometries] = useState<any>([]);
 
-  const handleHover = useCallback((ev: ThreeEvent<PointerEvent>) => {
+  const handleHover = useCallback((ev: CityObjectEvent<PointerEvent>) => {
     ev.stopPropagation();
-    const geometries = ev.geometries;
-    setGeometries(geometries);
+    const geometryId = ev.geometryId;
+    const geometry = geometryId === undefined ? undefined : ev.geometries[geometryId];
     updatePointer({ x: ev.point.x, y: ev.point.y, z: ev.point.z });
-    const hovered = ev.batchId;
-    hover(hovered);
-    const value =
-      geometries[hovered].userData?.attributes?.name ||
-      geometries[hovered].userData?.attributes?.buildingId ||
-      null;
-    setDisplayValue(value);
+    hover(geometryId);
+    const value = geometry?.userData.attributes?.name ?? geometry?.userData.attributes?.buildingId;
+    setDisplayValue(value == null ? undefined : String(value));
   }, []);
 
   return (
@@ -45,7 +40,7 @@ export default function TooltipCityObject3D({
         colors={colors}
         {...props}
       />
-      {hovered && displayValue && (
+      {hovered !== undefined && displayValue && (
         <Html
           position={[pointer?.x || 0, pointer?.y || 0, pointer?.z || 0]}
           style={{ pointerEvents: "none", userSelect: "none" }}

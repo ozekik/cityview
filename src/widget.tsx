@@ -1,22 +1,21 @@
 import { createRender, useModelState } from "@anywidget/react";
-import { ThreeEvent } from "@react-three/fiber";
 import { useCallback, useEffect, useState } from "react";
 
 import root from "react-shadow";
 
-import { CityJSONLayer, MapView, VirtualView } from "three-cityjson";
+import { CityJSONLayer, type CityObjectEvent, MapView, VirtualView } from "three-cityjson";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-export function deserializeLayer(serializedLayer: any) {
-  const { type, ..._args } = serializedLayer;
+type SerializedLayer = {
+  data: string | object;
+  format?: "cityjson" | "cityjsonseq" | null;
+  type?: string;
+  getFillColor?: string | null;
+};
 
-  let args = Object.entries(_args).reduce((acc, [key, value]) => {
-    // console.log(key, value);
-    return value === null ? acc : { ...acc, [key]: value };
-  }, {});
-
-  return new CityJSONLayer(args.data, args.format);
+export function deserializeLayer({ data, format }: SerializedLayer) {
+  return new CityJSONLayer(data, format ?? undefined);
 }
 
 export function WidgetView() {
@@ -30,8 +29,8 @@ export function WidgetView() {
   const [mapStyle] = useModelState<string>("map_style");
 
   // const [data] = useModelState<string>("data");
-  const [_layers] = useModelState<any[]>("_layers");
-  const [_click, setClick] = useModelState<any>("click");
+  const [_layers] = useModelState<SerializedLayer[]>("_layers");
+  const [, setClick] = useModelState<Record<string, unknown> | null>("click");
 
   const [layers, updateLayers] = useState<CityJSONLayer[]>([]);
 
@@ -40,20 +39,15 @@ export function WidgetView() {
     updateLayers(deserializedLayers);
   }, [_layers]);
 
-  const handleObjectClick = useCallback((ev: ThreeEvent<MouseEvent>) => {
-    // ev.stopPropagation();
-    const geometries = ev.geometries;
-    const clicked = ev.batchId;
-    const isSelected = geometries[clicked].userData?.selected;
-    if (!isSelected) {
-      return;
-    }
-    const value = geometries[clicked].userData;
-    // console.log("handleObjectClick", value);
-    // Delete `selected` property after copying
-    const { selected, ...cityObject } = value;
+  const handleObjectClick = useCallback((ev: CityObjectEvent<MouseEvent>) => {
+    const geometryId = ev.geometryId ?? ev.batchId;
+    if (geometryId === undefined) return;
+    const value = ev.geometries[geometryId]?.userData;
+    if (!value?.selected) return;
+    const cityObject = { ...value };
+    delete cityObject.selected;
     setClick(cityObject);
-  }, []);
+  }, [setClick]);
 
   return (
     <root.div

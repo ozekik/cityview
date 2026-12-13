@@ -1,6 +1,8 @@
 {
 	"include": [
-		"js"
+		"src",
+		"packages/three-cityjson/src",
+		"packages/three-cityjson/test"
 	],
 	"compilerOptions": {
 		"target": "ES2020",
@@ -12,6 +14,7 @@
 		],
 		"skipLibCheck": true,
 		"moduleResolution": "bundler",
+		"paths": { "three-cityjson": ["./packages/three-cityjson/src/index.ts"] },
 		"allowImportingTsExtensions": true,
 		"resolveJsonModule": true,
 		"isolatedModules": true,
