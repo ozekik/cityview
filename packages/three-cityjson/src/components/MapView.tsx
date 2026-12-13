@@ -89,7 +89,7 @@ export default function MapView({
       cursor="default"
       boxZoom={false}
       doubleClickZoom={false}
-      antialias={true}
+      canvasContextAttributes={{ antialias: true }}
       style={{
         width: "100%",
         height: "100%",

@@ -127,6 +127,7 @@ describe("widget helpers", () => {
 
 describe("WidgetView", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     mapViewSpy = vi
       .spyOn(threeCityjson, "MapView")
       .mockImplementation((props: any) => {

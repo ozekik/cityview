@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { FileLoader } from "three";
-import { CityJSONLoader } from "../packages/three-cityjson/src/CityJSONLoader";
+import { CityJSONLoader } from "../src/CityJSONLoader";
 
 vi.mock("react-three-map/maplibre", () => ({
   coordsToVector3: ({ longitude, latitude, altitude }: {

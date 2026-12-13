@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Object3DNode, ThreeEvent, useLoader } from "@react-three/fiber";
+import { type ThreeElements, type ThreeEvent, useLoader } from "@react-three/fiber";
 import { BatchedMesh, Color, Float32BufferAttribute } from "three";
 
 import { useMap } from "react-three-map/maplibre";
@@ -9,12 +9,6 @@ import { useAtom } from "jotai";
 import { originAtom } from "../store";
 
 import { CityJSONLoader } from "../CityJSONLoader";
-
-declare module "@react-three/fiber" {
-  interface ThreeElements {
-    batchedMesh: Object3DNode<BatchedMesh, typeof BatchedMesh>;
-  }
-}
 
 function useExtendedHandler(handler: any, extraProperties: any) {
   if (!handler) return undefined;
@@ -43,7 +37,7 @@ export default function BatchedCityObject3D({
   onClick?: (ev: ThreeEvent<MouseEvent>) => void;
   onPointerMove?: (ev: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (ev: ThreeEvent<PointerEvent>) => void;
-} & JSX.IntrinsicElements["batchedMesh"]) {
+} & ThreeElements["batchedMesh"]) {
   const [, setOrigin] = useAtom(originAtom);
 
   const [needsUpdate, setNeedsUpdate] = useState(true);
@@ -54,9 +48,7 @@ export default function BatchedCityObject3D({
     vertexCount,
     indexCount,
     origin: modelOrigin,
-  } = useLoader(CityJSONLoader, url, (loader) => {
-    // console.log("loader", loader);
-  });
+  } = useLoader(CityJSONLoader, url);
 
   const map = useMap();
 
@@ -98,8 +90,8 @@ export default function BatchedCityObject3D({
       }
       geom.setAttribute("color", new Float32BufferAttribute(colorArray, 3));
 
-      // mesh.addGeometry(geometries[i]);
-      mesh.addGeometry(geom);
+      const geometryId = mesh.addGeometry(geom);
+      mesh.addInstance(geometryId);
     }
 
     // console.log("mesh", mesh);
@@ -144,7 +136,10 @@ export default function BatchedCityObject3D({
 
   const handleClick = useCallback(
     (ev: ThreeEvent<MouseEvent>) => {
-      const geom = geometries[ev.batchId];
+      const instanceId = ev.batchId;
+      if (instanceId === undefined) return;
+      const geometryId = meshRef.current.getGeometryIdAt(instanceId);
+      const geom = geometries[geometryId];
       geom.userData.selected = !geom.userData.selected;
       const updatedColor = new Color(
         geom.userData.selected ? colors.select : colors.default,
@@ -159,7 +154,7 @@ export default function BatchedCityObject3D({
         colorArray[j + 2] = updatedColor.b;
       }
       geom.setAttribute("color", new Float32BufferAttribute(colorArray, 3));
-      meshRef.current.setGeometryAt(ev.batchId, geom);
+      meshRef.current.setGeometryAt(geometryId, geom);
 
       if (handleUserClick) {
         handleUserClick(ev);

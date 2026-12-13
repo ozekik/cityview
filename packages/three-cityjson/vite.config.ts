@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { resolve } from "path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 
@@ -11,8 +11,7 @@ export default defineConfig(({ command }) => ({
     lib: {
       // Could also be a dictionary or array of multiple entry points
       entry: {
-        index: resolve(__dirname, "src/index.ts"),
-        // mapview: resolve(__dirname, "src/components/MapView.tsx"),
+        index: fileURLToPath(new URL("./src/index.ts", import.meta.url)),
       },
       name: "THREECityJSON",
       // the proper extensions will be added
