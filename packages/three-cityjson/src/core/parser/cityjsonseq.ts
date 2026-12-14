@@ -1,3 +1,4 @@
+import type { CoordinateSystem } from "../coordinates";
 import type { CityJSON } from "../types/CityJSON";
 import { decoder, type Header } from "./transform";
 
@@ -11,7 +12,7 @@ function* lines(text: string, start = 0) {
   }
 }
 
-export function readSequence(text: string) {
+export function readSequence(text: string, system: CoordinateSystem) {
   const first = lines(text).next();
   const header: Header = first.done ? {} : JSON.parse(first.value.line);
   const start = first.done ? text.length : first.value.next;
@@ -19,5 +20,5 @@ export function readSequence(text: string) {
   function* features(): Generator<CityJSON> {
     for (const { line } of lines(text, start)) yield JSON.parse(line);
   }
-  return { decode: decoder(header), features };
+  return { decode: decoder(header, system), features };
 }

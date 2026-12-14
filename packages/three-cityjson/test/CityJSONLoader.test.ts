@@ -2,18 +2,6 @@ import { expect, it, vi } from "vitest";
 import { FileLoader } from "three";
 import { CityJSONLoader } from "../src/CityJSONLoader";
 
-vi.mock("react-three-map/maplibre", () => ({
-  coordsToVector3: ({
-    longitude,
-    latitude,
-    altitude,
-  }: {
-    longitude: number;
-    latitude: number;
-    altitude: number;
-  }) => [longitude, altitude, latitude],
-}));
-
 const header = JSON.stringify({
   type: "CityJSON",
   version: "2.0",
@@ -178,8 +166,8 @@ it("decodes the document or sequence header before projection", () => {
     expect(result.origin[1]).toBeCloseTo(139 + 0.01 / 3, 8);
     expect(result.geometries[0].attributes.position.getY(0)).toBe(7);
     expect(result.geometries[0].attributes.position.getX(1)).toBeCloseTo(
-      0.02 / 3,
-      6,
+      607.22,
+      0,
     );
   }
 });
@@ -217,5 +205,5 @@ it("preserves the relative position of sequence features", () => {
   );
   const { geometries } = new CityJSONLoader().parse(text, "cityjsonseq");
   const x = geometries.map((g) => g.attributes.position.getX(0));
-  expect(x[1] - x[0]).toBeCloseTo(1);
+  expect(x[1] - x[0]).toBeCloseTo(91081.96, -2);
 });

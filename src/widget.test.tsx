@@ -92,6 +92,7 @@ const initialiseDefaults = async (
 
   setModelState("layer_status", {});
   setModelState("mode", mode);
+  setModelState("coordinate_system", "geographic");
   setModelState("width", "100%");
   setModelState("height", 500);
   setModelState("theme", mode === "map" ? "dark" : "light");

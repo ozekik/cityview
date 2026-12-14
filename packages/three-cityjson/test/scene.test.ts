@@ -10,7 +10,7 @@ import { CityJSONLoader } from "../src/CityJSONLoader";
 import { CityJSONLayer } from "../src/layers/CityJSONLayer";
 import { useModels } from "../src/components/useModels";
 import { useBatch } from "../src/components/useBatch";
-import { offset } from "../src/geometry/coordinates";
+import { offset } from "../src/core/coordinates";
 
 function text(lon: number) {
   const geometry = [

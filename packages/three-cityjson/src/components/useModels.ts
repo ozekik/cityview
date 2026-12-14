@@ -1,10 +1,14 @@
+import type { CoordinateSystem } from "../core";
 import { useEffect, useRef, useState } from "react";
 import { CityJSONLoader, type Result } from "../CityJSONLoader";
 import type { CityJSONLayer } from "../layers/CityJSONLayer";
 import { inferFormat } from "../core/parser/cityjson";
 import type { Point3D } from "../core/types/CityJSON";
 
-type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & { text?: string };
+type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & {
+  text?: string;
+  system: CoordinateSystem;
+};
 
 export type Model = {
   key: number;
@@ -21,6 +25,7 @@ type Scene = { models: Model[]; origin?: Point3D };
 
 async function load(layer: Source, signal: AbortSignal) {
   const loader = new CityJSONLoader();
+  loader.coordinateSystem = layer.system;
   if (layer.url) {
     const response = await fetch(layer.url, { signal });
     if (!response.ok)
@@ -40,6 +45,7 @@ function release(model: Model) {
 export function useModels(
   layers: CityJSONLayer[],
   onStatus?: (status: LayerStatus) => void,
+  system: CoordinateSystem = "geographic",
 ) {
   const [scene, setScene] = useState<Scene>({ models: [] });
 
@@ -64,10 +70,11 @@ export function useModels(
         : typeof data === "string"
           ? data
           : JSON.stringify(data);
-      const source = { id, text, url, format };
+      const source = { system, id, text, url, format };
       for (const model of unused) {
         const previous = model.source;
         if (
+          system === previous.system &&
           id === previous.id &&
           text === previous.text &&
           url === previous.url &&
@@ -116,7 +123,7 @@ export function useModels(
       controller.abort();
       pending.forEach(release);
     };
-  }, [layers, onStatus]);
+  }, [layers, onStatus, system]);
 
   useEffect(
     () => () => {
