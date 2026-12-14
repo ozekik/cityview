@@ -17,3 +17,4 @@ export type {
   VirtualViewState,
 } from "./components/camera";
 export type { FillColor } from "./layers/styles";
+export { parseAsync } from "./parseAsync";

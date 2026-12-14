@@ -1,6 +1,8 @@
 import type { CoordinateSystem } from "../core";
 import { useEffect, useRef, useState } from "react";
-import { CityJSONLoader, type Result } from "../CityJSONLoader";
+import { toThree } from "../three/toThree";
+import { parseAsync } from "../parseAsync";
+import type { Result } from "../CityJSONLoader";
 import type { CityJSONLayer } from "../layers/CityJSONLayer";
 import { inferFormat } from "../core/parser/cityjson";
 import type { Point3D } from "../core/types/CityJSON";
@@ -25,18 +27,18 @@ export type LayerStatus = Record<
 type Scene = { models: Model[]; origin?: Point3D };
 
 async function load(layer: Source, signal: AbortSignal) {
-  const loader = new CityJSONLoader();
-  loader.coordinateSystem = layer.system;
+  let { text, format, system } = layer;
   if (layer.url) {
     const response = await fetch(layer.url, { signal });
     if (!response.ok)
       throw new Error(`CityJSON request failed: ${response.status}`);
-    const text = await response.text();
-    signal.throwIfAborted();
-    return loader.parse(text, inferFormat(layer.url, layer.format));
+    text = await response.text();
+    format = inferFormat(layer.url, format);
   }
-  if (!layer.text) throw new Error("Missing CityJSON data");
-  return loader.parse(layer.text, layer.format);
+  if (!text) throw new Error("Missing CityJSON data");
+  const data = await parseAsync({ text, format, system }, signal);
+  signal.throwIfAborted();
+  return toThree(data);
 }
 
 function release(model: Model) {

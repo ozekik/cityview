@@ -3,7 +3,37 @@
 import { fileURLToPath } from "node:url";
 import esbuild from "esbuild";
 
-esbuild.build({
+// Match Vite's inline worker import for single-file anywidget builds.
+const worker = await esbuild.build({
+  entryPoints: ["./packages/three-cityjson/src/core/mesh.worker.ts"],
+  bundle: true,
+  minify: true,
+  write: false,
+  target: "es2020",
+  format: "iife",
+});
+await esbuild.build({
+  plugins: [
+    {
+      name: "inline-worker",
+      setup(build) {
+        build.onResolve({ filter: /mesh\.worker\?worker&inline$/ }, (args) => ({
+          path: args.path,
+          namespace: "worker",
+        }));
+        build.onLoad({ filter: /.*/, namespace: "worker" }, () => ({
+          contents: `
+        export default class MeshWorker extends Worker {
+          constructor(options) {
+            const url=URL.createObjectURL(new Blob([${JSON.stringify(worker.outputFiles[0].text)}],{type:"text/javascript"}));
+            try { super(url,options); } finally { URL.revokeObjectURL(url); }
+          }
+        }
+      `,
+        }));
+      },
+    },
+  ],
   entryPoints: ["./src/widget.tsx"], // , "./src/widget.css"],
   bundle: true,
   alias: {
