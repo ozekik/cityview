@@ -15,7 +15,9 @@ class MapViewState:
     def __post_init__(self) -> None:
         if not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
             raise ValueError("Invalid geographic center")
-        if not (0 <= self.pitch <= 85 and isfinite(self.zoom) and isfinite(self.bearing)):
+        if not (
+            0 <= self.pitch <= 85 and isfinite(self.zoom) and isfinite(self.bearing)
+        ):
             raise ValueError("Invalid camera orientation or zoom")
 
 

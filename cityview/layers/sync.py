@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 import traitlets
 
@@ -71,17 +71,20 @@ class LayerSync:
                     slot = next(free)
                     self.slots[layer] = slot
                     if not view.has_trait(f"_source_{slot}"):
-                        view.add_traits(**{
-                            f"_{key}_{slot}": traitlets.Dict().tag(sync=True)
-                            for key in ("source", "style")
-                        })
+                        view.add_traits(
+                            **{
+                                f"_{key}_{slot}": traitlets.Dict().tag(sync=True)
+                                for key in ("source", "style")
+                            }
+                        )
                     layer.observe(self.changed)
                 slot = self.slots[layer]
                 setattr(view, f"_source_{slot}", layer.source())
                 setattr(view, f"_style_{slot}", layer.style())
             view._layers = [
                 {"id": x.layer_id, "slot": self.slots[x], "type": x.type}
-                if isinstance(x, CityJSONLayer) else x.serialize()
+                if isinstance(x, CityJSONLayer)
+                else x.serialize()
                 for x in view.layers
             ]
             active = {item.get("id") for item in view._layers}

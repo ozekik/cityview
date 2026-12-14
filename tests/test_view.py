@@ -104,8 +104,9 @@ def test_selection_and_clicks_are_independent():
 
 
 def test_updates_only_changed_traits_and_detaches_removed_layers():
-    from cityview import CityJSONLayer
     from unittest.mock import Mock
+
+    from cityview import CityJSONLayer
 
     a = CityJSONLayer("a", data="large")
     b = CityJSONLayer("b", data="other")

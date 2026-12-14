@@ -41,7 +41,9 @@ class ContinuousColor:
             "type": "continuous",
             "field": self.field,
             "domain": list(self.domain),
-            "palette": self.palette if isinstance(self.palette, str) else list(self.palette),
+            "palette": self.palette
+            if isinstance(self.palette, str)
+            else list(self.palette),
             "default": self.default,
         }
 

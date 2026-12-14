@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 import traitlets
 
-from ..styles import FillColor, CategoricalColor, ContinuousColor
+from ..styles import CategoricalColor, ContinuousColor, FillColor
 from .base import BaseLayer
 
 
@@ -22,8 +22,13 @@ class CityJSONLayer(BaseLayer):
     data = traitlets.Union([traitlets.Unicode(), traitlets.Dict()], allow_none=True)
     format = traitlets.Enum(["cityjson", "cityjsonseq"], default_value="cityjson")
     fill_color = traitlets.Union(
-        [traitlets.Unicode(), traitlets.Instance(CategoricalColor), traitlets.Instance(ContinuousColor)],
-        default_value=None, allow_none=True,
+        [
+            traitlets.Unicode(),
+            traitlets.Instance(CategoricalColor),
+            traitlets.Instance(ContinuousColor),
+        ],
+        default_value=None,
+        allow_none=True,
     )
 
     def __init__(
@@ -41,8 +46,14 @@ class CityJSONLayer(BaseLayer):
         opacity: float = 1.0,
     ) -> None:
         super().__init__(
-            bounds=bounds, lod_by_distance=lod_by_distance or {},
-            id=id, url=url, data=data, format=format, visible=visible, opacity=opacity,
+            bounds=bounds,
+            lod_by_distance=lod_by_distance or {},
+            id=id,
+            url=url,
+            data=data,
+            format=format,
+            visible=visible,
+            opacity=opacity,
             fill_color=fill_color if fill_color is not None else get_fill_color,
         )
 
@@ -82,8 +93,11 @@ class CityJSONLayer(BaseLayer):
     def style(self) -> dict[str, Any]:
         return {
             **({"bounds": list(self.bounds)} if self.bounds else {}),
-            **({"lodByDistance": sorted(self.lod_by_distance.items())}
-               if self.lod_by_distance else {}),
+            **(
+                {"lodByDistance": sorted(self.lod_by_distance.items())}
+                if self.lod_by_distance
+                else {}
+            ),
             "getFillColor": (
                 self.fill_color.serialize()
                 if isinstance(self.fill_color, (CategoricalColor, ContinuousColor))
@@ -94,6 +108,4 @@ class CityJSONLayer(BaseLayer):
         }
 
     def serialize(self) -> dict[str, Any]:
-        return {
-            "type": self.type, "id": self.id, **self.source(), **self.style()
-        }
+        return {"type": self.type, "id": self.id, **self.source(), **self.style()}

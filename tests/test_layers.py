@@ -64,7 +64,8 @@ def test_remote_source():
 
 def test_tile_policy_serializes_in_distance_order():
     layer = CityJSONLayer(
-        url="/tile.city.jsonl", bounds=(138, 34, 140, 36),
+        url="/tile.city.jsonl",
+        bounds=(138, 34, 140, 36),
         lod_by_distance={2000: 1, 500: 2.1},
     )
     assert layer.style()["lodByDistance"] == [(500, 2.1), (2000, 1)]
