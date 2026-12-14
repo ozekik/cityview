@@ -1,50 +1,43 @@
 export type Point3D = [number, number, number];
 
 export interface BaseGeometry {
+  lod: string | number;
   type: string;
-  lod: string;
 }
 
 export interface MultiPointGeometry extends BaseGeometry {
   type: "MultiPoint";
-  lod: string;
-  boundaries: Point3D[];
+  boundaries: number[];
 }
 
 export interface MultiLineStringGeometry extends BaseGeometry {
   type: "MultiLineString";
-  lod: string;
-  boundaries: Point3D[];
+  boundaries: number[][];
 }
 
 export interface MultiSurfaceGeometry extends BaseGeometry {
   type: "MultiSurface";
-  lod: string;
-  boundaries: Point3D[][];
+  boundaries: number[][][];
 }
 
 export interface CompositeSurfaceGeometry extends BaseGeometry {
   type: "CompositeSurface";
-  lod: string;
-  boundaries: Point3D[][];
+  boundaries: number[][][];
 }
 
 export interface SolidGeometry extends BaseGeometry {
   type: "Solid";
-  lod: string;
-  boundaries: Point3D[][][];
+  boundaries: number[][][][];
 }
 
 export interface MultiSolidGeometry extends BaseGeometry {
   type: "MultiSolid";
-  lod: string;
-  boundaries: Point3D[][][][];
+  boundaries: number[][][][][];
 }
 
 export interface CompositeSolidGeometry extends BaseGeometry {
   type: "CompositeSolid";
-  lod: string;
-  boundaries: Point3D[][][][];
+  boundaries: number[][][][][];
 }
 
 export type Geometry =
@@ -58,8 +51,8 @@ export type Geometry =
 
 export type CityObject = {
   type: string;
-  attributes: Record<string, any>;
-  geometry: Geometry[];
+  attributes?: Record<string, unknown>;
+  geometry?: Geometry[];
 };
 
 export type CityJSON = {
