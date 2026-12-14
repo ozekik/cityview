@@ -105,8 +105,13 @@ export default function MapView({
         pitch: 40,
         bearing: 0,
       };
-      map.jumpTo({ ...state, center: [state.longitude, state.latitude] });
-      onViewStateChange?.(state);
+      if (!anchor && !navigation?.action) {
+        // Keep any zoom, pitch and bearing changes made during the initial load.
+        map.setCenter([state.longitude, state.latitude]);
+      } else {
+        map.jumpTo({ ...state, center: [state.longitude, state.latitude] });
+        onViewStateChange?.(state);
+      }
     }
     last.current = seq;
   }, [map, origin, models, anchor, navigation, onViewStateChange]);
