@@ -1,3 +1,4 @@
+import type { Bounds } from "./viewport";
 import type { FillColor } from "../layers/styles";
 import { BaseLayer } from "./BaseLayer";
 
@@ -8,6 +9,8 @@ export class CityJSONLayer extends BaseLayer {
   opacity = 1;
   getFillColor?: FillColor;
   url?: string;
+  bounds?: Bounds;
+  lodByDistance?: [number, number][];
   private blob?: { text: string; url: string };
 
   constructor(

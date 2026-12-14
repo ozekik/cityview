@@ -32,12 +32,13 @@ export function buildGeometries(
   objects: CityJSON["CityObjects"],
   vertices: Point3D[],
   projectedOrigin: Point3D,
+  maxLod?: number,
 ) {
   const geometries: MeshData[] = [];
   for (const [id, object] of Object.entries(objects)) {
     const positions: number[] = [];
     const faces: number[] = [];
-    for (const geometry of selectHighestLod(object.geometry)) {
+    for (const geometry of selectHighestLod(object.geometry, maxLod)) {
       for (const surface of surfaces(geometry)) {
         appendSurface(surface, vertices, positions, faces);
       }

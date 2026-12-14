@@ -1,3 +1,4 @@
+import { layerPolicy, type Viewport } from "../layers/viewport";
 import type { CoordinateSystem } from "../core";
 import { useEffect, useRef, useState } from "react";
 import { toThree } from "../three/toThree";
@@ -9,6 +10,7 @@ import type { Point3D } from "../core/types/CityJSON";
 
 type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & {
   text?: string;
+  maxLod?: number;
   system: CoordinateSystem;
 };
 
@@ -21,7 +23,7 @@ export type Model = {
 };
 export type LayerStatus = Record<
   string,
-  | { status: "loading" | "ready" | "empty" }
+  | { status: "loading" | "ready" | "empty" | "outside" }
   | { status: "error"; message: string }
 >;
 type Scene = { models: Model[]; origin?: Point3D };
@@ -35,7 +37,7 @@ async function load(layer: Source, signal: AbortSignal) {
         system,
       }
     : { text: text ?? "", format, system };
-  const data = await parseAsync(input, signal);
+  const data = await parseAsync({ ...input, maxLod: layer.maxLod }, signal);
   signal.throwIfAborted();
   return toThree(data);
 }
@@ -48,13 +50,19 @@ export function useModels(
   layers: CityJSONLayer[],
   onStatus?: (status: LayerStatus) => void,
   system: CoordinateSystem = "geographic",
+  viewport?: Viewport,
 ) {
+  // Only restart loading when a layer crosses a tile or LoD boundary.
+  const policyKey = JSON.stringify(
+    layers.map((layer) => (viewport ? layerPolicy(layer, viewport) : null)),
+  );
   const [scene, setScene] = useState<Scene>({ models: [] });
 
   const current = useRef<Model[]>([]);
   const serial = useRef(0);
 
   useEffect(() => {
+    const policy: ("outside" | number | null)[] = JSON.parse(policyKey);
     const controller = new AbortController();
     const { signal } = controller;
     const unused = new Set(current.current);
@@ -66,6 +74,8 @@ export function useModels(
     onStatus?.({ ...status });
     const tasks = layers.map(async (layer, index) => {
       const layerId = ids[index];
+      const maxLod = policy[index] ?? undefined;
+      if (maxLod === "outside") return;
       if (!layer.url && !layer.data) return undefined;
       const { id, data, url, format } = layer;
       const text = url
@@ -73,10 +83,11 @@ export function useModels(
         : typeof data === "string"
           ? data
           : JSON.stringify(data);
-      const source = { system, id, text, url, format };
+      const source = { maxLod, system, id, text, url, format };
       for (const model of unused) {
         const previous = model.source;
         if (
+          maxLod === previous.maxLod &&
           system === previous.system &&
           id === previous.id &&
           text === previous.text &&
@@ -108,7 +119,12 @@ export function useModels(
         } else {
           if (result.value) models.push(result.value);
           status[id] = {
-            status: result.value?.result.geometries.length ? "ready" : "empty",
+            status:
+              policy[index] === "outside"
+                ? "outside"
+                : result.value?.result.geometries.length
+                  ? "ready"
+                  : "empty",
           };
         }
       });
@@ -126,7 +142,7 @@ export function useModels(
       controller.abort();
       pending.forEach(release);
     };
-  }, [layers, onStatus, system]);
+  }, [layers, onStatus, system, policyKey]);
 
   useEffect(
     () => () => {

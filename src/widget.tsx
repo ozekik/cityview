@@ -20,6 +20,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 export type SerializedLayer = {
   url?: string;
+  bounds?: [number, number, number, number];
+  lodByDistance?: [number, number][];
   id?: string | null;
   data: string | object | null;
   format?: "cityjson" | "cityjsonseq" | null;
@@ -32,6 +34,8 @@ export type SerializedLayer = {
 export function deserializeLayer({
   id,
   url,
+  bounds,
+  lodByDistance,
   type,
   data,
   format,
@@ -45,6 +49,8 @@ export function deserializeLayer({
   layer.visible = visible ?? true;
   layer.opacity = opacity ?? 1;
   layer.url = url;
+  layer.bounds = bounds;
+  layer.lodByDistance = lodByDistance;
   layer.id = id ?? undefined;
   layer.getFillColor = getFillColor ?? undefined;
   return layer;

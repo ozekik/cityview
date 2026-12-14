@@ -17,6 +17,7 @@ export function parseMeshes(
   format: Format,
   system: CoordinateSystem = "geographic",
   project: Project = projections[system],
+  maxLod?: number,
 ): MeshCollection {
   const { decode, features } = readDocument(text, format, system);
   // Decoding is affine, so we can transform the centroid once per feature.
@@ -40,6 +41,7 @@ export function parseMeshes(
       CityObjects,
       projected,
       projectedOrigin,
+      maxLod,
     )) {
       geometries.push(geometry);
     }
