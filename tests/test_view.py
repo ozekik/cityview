@@ -129,3 +129,23 @@ def test_updates_only_changed_traits_and_detaches_removed_layers():
     assert view._revision == revision
     assert view._source_0 == {}
     view.close()
+
+
+def test_camera_state_and_repeatable_commands():
+    import cityview as cv
+
+    view = cv.MapView(
+        layers=[cv.CityJSONLayer("a")],
+        initial_view_state=cv.MapViewState(35, 139, zoom=16),
+    )
+    assert view.initial_view_state["zoom"] == 16
+    view.fly_to(latitude=36, longitude=140)
+    assert "zoom" not in view._navigation
+    view.focus("house")
+    assert view._navigation["layerId"] == "a"
+    view.fit_bounds()
+    view.reset_camera()
+    assert view._navigation == {"seq": 4, "action": "reset"}
+    virtual = cv.VirtualView(initial_view_state=cv.VirtualViewState())
+    virtual.fly_to(position=(0, 1, 2))
+    assert virtual._navigation["position"] == (0, 1, 2)

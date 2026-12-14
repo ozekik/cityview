@@ -95,6 +95,9 @@ const initialiseDefaults = async (
   setModelState("selected_objects", []);
   setModelState("_revision", 0);
   setModelState("mode", mode);
+  setModelState("initial_view_state", null);
+  setModelState("_navigation", {});
+  setModelState("view_state", {});
   setModelState("coordinate_system", "geographic");
   setModelState("width", "100%");
   setModelState("height", 500);

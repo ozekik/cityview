@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { bounds, type MapViewState, type CameraProps } from "./camera";
+import { useEffect, useState, useRef } from "react";
 import Map, { type MapRef, NavigationControl } from "react-map-gl/maplibre";
 import { Canvas } from "react-three-map/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -15,23 +16,71 @@ export default function MapView({
   onStatus,
   theme = "dark",
   mapStyle = "dark",
+  initialViewState,
+  navigation,
+  onViewStateChange,
   ...props
-}: ViewProps & { mapStyle?: string }) {
+}: ViewProps & CameraProps<MapViewState> & { mapStyle?: string }) {
   const { models, origin } = useModels(layers, onStatus);
   const [map, setMap] = useState<MapRef | null>(null);
+  const last = useRef(-1);
   useEffect(() => {
-    if (origin) map?.setCenter([origin[1], origin[0]]);
-  }, [map, origin]);
+    if (!map) return;
+    const seq = navigation?.seq ?? 0;
+    if (seq === last.current) return;
+    if (navigation?.action === "fit" || navigation?.action === "focus") {
+      if (!origin) return;
+      const box = bounds(
+        models,
+        origin,
+        "map",
+        navigation.action === "focus" ? navigation : undefined,
+      );
+      if (!box) return;
+      map.fitBounds(
+        [
+          [box.min.x, box.min.y],
+          [box.max.x, box.max.y],
+        ],
+        { padding: 32, maxZoom: 20, duration: 0 },
+      );
+    } else if (navigation?.action === "fly") {
+      const { latitude, longitude, zoom, pitch, bearing } = navigation;
+      map.flyTo({
+        center: [longitude, latitude],
+        zoom: zoom ?? map.getZoom(),
+        pitch: pitch ?? map.getPitch(),
+        bearing: bearing ?? map.getBearing(),
+      });
+    } else {
+      if (!initialViewState && !origin) return;
+      const state = initialViewState ?? {
+        latitude: origin![0],
+        longitude: origin![1],
+        zoom: 13,
+        pitch: 40,
+        bearing: 0,
+      };
+      map.jumpTo({ ...state, center: [state.longitude, state.latitude] });
+      onViewStateChange?.(state);
+    }
+    last.current = seq;
+  }, [map, origin, models, initialViewState, navigation, onViewStateChange]);
 
   return (
     <Map
       ref={setMap}
-      initialViewState={{
-        latitude: 0,
-        longitude: 0,
-        zoom: 13,
-        pitch: 40,
-      }}
+      onMoveEnd={({
+        viewState: { latitude, longitude, zoom, bearing, pitch },
+      }) => onViewStateChange?.({ latitude, longitude, zoom, bearing, pitch })}
+      initialViewState={
+        initialViewState ?? {
+          latitude: 0,
+          longitude: 0,
+          zoom: 13,
+          pitch: 40,
+        }
+      }
       maxPitch={85}
       mapStyle={
         mapStyle === "light" || mapStyle === "dark"

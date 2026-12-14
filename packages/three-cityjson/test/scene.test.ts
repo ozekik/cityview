@@ -206,3 +206,24 @@ it("toggles independent references for duplicate object IDs", async () => {
   expect(toggleSelection([a], b)).toEqual([a, b]);
   expect(toggleSelection([a, b], a)).toEqual([b]);
 });
+
+it("fits visible objects across map anchors and respects focus", async () => {
+  const { bounds } = await import("../src/components/camera");
+  const west = new CityJSONLayer(text(139)),
+    east = new CityJSONLayer(text(140));
+  west.id = "w";
+  east.id = "e";
+  const view = renderHook(useModels, { initialProps: [west, east] });
+  await waitFor(() => expect(view.result.current.models).toHaveLength(2));
+  const { models, origin } = view.result.current;
+  const all = bounds(models, origin!, "map")!;
+  expect(all.min.x).toBeCloseTo(139, 6);
+  expect(all.max.x).toBeCloseTo(140.001, 6);
+  expect(
+    bounds(models, origin!, "map", { layerId: "e", objectId: "building" })!.min
+      .x,
+  ).toBeCloseTo(140, 6);
+  east.visible = false;
+  expect(bounds(models, origin!, "geographic")!.max.x).toBeLessThan(100);
+  view.unmount();
+});
