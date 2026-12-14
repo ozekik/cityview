@@ -22,6 +22,7 @@ class BaseView(anywidget.AnyWidget):
     width = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     height = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     data = traitlets.Unicode().tag(sync=True)
+    layer_status = traitlets.Dict().tag(sync=True)
     click = traitlets.Dict(allow_none=True).tag(sync=True)
     layers = traitlets.List()
     _layers = traitlets.List().tag(sync=True)

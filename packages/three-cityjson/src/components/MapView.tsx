@@ -10,7 +10,7 @@ import { Canvas, Coordinates } from "react-three-map/maplibre";
 
 import TooltipCityObject3D from "./TooltipCityObject3D";
 
-import { useModels } from "./useModels";
+import { useModels, type LayerStatus } from "./useModels";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { CityJSONLayer } from "../layers/CityJSONLayer";
@@ -42,18 +42,20 @@ const MAP_STYLES = {
 
 export default function MapView({
   layers,
+  onStatus,
   theme: themeName = "dark",
   mapStyle: _mapStyle = "dark",
   onClick,
   children,
 }: {
   layers: CityJSONLayer[];
+  onStatus?: (status: LayerStatus) => void;
   children?: React.ReactNode;
   theme: "light" | "dark";
   mapStyle?: string;
   onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
 }) {
-  const { models, origin } = useModels(layers);
+  const { models, origin } = useModels(layers, onStatus);
   const [map, setMap] = useState<MapRef | null>(null);
   useEffect(() => {
     if (origin) map?.setCenter([origin[1], origin[0]]);

@@ -90,6 +90,7 @@ const initialiseDefaults = async (
 
   clearModelState();
 
+  setModelState("layer_status", {});
   setModelState("mode", mode);
   setModelState("width", "100%");
   setModelState("height", 500);

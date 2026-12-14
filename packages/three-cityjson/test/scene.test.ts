@@ -160,3 +160,34 @@ it("matches serialized snapshots across reordering and detects nested data chang
   expect(view.result.current.models[1].result.origin[2]).toBeCloseTo(100 / 3);
   view.unmount();
 });
+
+it("isolates malformed layers and recovers when corrected", async () => {
+  const valid = new CityJSONLayer(text(139));
+  valid.id = "valid";
+  const invalid = new CityJSONLayer("{");
+  invalid.id = "broken";
+  const report = vi.fn();
+  const view = renderHook(
+    (layers: CityJSONLayer[]) => useModels(layers, report),
+    { initialProps: [valid, invalid] },
+  );
+  expect(report).toHaveBeenCalledWith({
+    valid: { status: "loading" },
+    broken: { status: "loading" },
+  });
+  await waitFor(() => expect(view.result.current.models).toHaveLength(1));
+  expect(report).toHaveBeenLastCalledWith({
+    valid: { status: "ready" },
+    broken: { status: "error", message: expect.any(String) },
+  });
+  const kept = view.result.current.models[0].result;
+  invalid.data = text(140);
+  view.rerender([valid, invalid]);
+  await waitFor(() => expect(view.result.current.models).toHaveLength(2));
+  expect(view.result.current.models[0].result).toBe(kept);
+  expect(report).toHaveBeenLastCalledWith({
+    valid: { status: "ready" },
+    broken: { status: "ready" },
+  });
+  view.unmount();
+});
