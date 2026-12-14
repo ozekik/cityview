@@ -12,6 +12,7 @@ type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & {
 
 export type Model = {
   key: number;
+  layerId: string;
   result: Result;
   layer: CityJSONLayer;
   source: Source;
@@ -62,7 +63,8 @@ export function useModels(
       ids.map((id) => [id, { status: "loading" }]),
     );
     onStatus?.({ ...status });
-    const tasks = layers.map(async (layer) => {
+    const tasks = layers.map(async (layer, index) => {
+      const layerId = ids[index];
       if (!layer.url && !layer.data) return undefined;
       const { id, data, url, format } = layer;
       const text = url
@@ -81,11 +83,11 @@ export function useModels(
           format === previous.format
         ) {
           unused.delete(model);
-          return { ...model, layer };
+          return { ...model, layer, layerId };
         }
       }
       const result = await load(source, signal);
-      const model = { layer, source, result, key: ++serial.current };
+      const model = { layer, layerId, source, result, key: ++serial.current };
       if (signal.aborted) release(model);
       else pending.add(model);
       return model;

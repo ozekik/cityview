@@ -5,11 +5,10 @@ import type { Result } from "../CityJSONLoader";
 export type Colors = { default: string; select: string };
 
 export function objectColor(
-  data: { selected?: boolean; attributes?: Record<string, unknown> },
+  data: { attributes?: Record<string, unknown> },
   colors: Colors,
   fill?: string,
 ) {
-  if (data.selected) return new Color(colors.select);
   // Accept simple attribute lookups without evaluating notebook code.
   const match = fill?.match(
     /^(?:item\s*=>\s*item\.)?attributes\.([\w-]+)$|^item\s*=>\s*item\.([\w-]+)$/,
@@ -22,7 +21,12 @@ export function objectColor(
   return new Color(valid ? value : colors.default);
 }
 
-export function useBatch(model: Result, colors: Colors, fill?: string) {
+export function useBatch(
+  model: Result,
+  colors: Colors,
+  fill?: string,
+  selected?: ReadonlySet<string>,
+) {
   const [active, setActive] = useState<{ model: Result; mesh: BatchedMesh }>();
   const batch = active?.model === model ? active.mesh : undefined;
 
@@ -48,9 +52,14 @@ export function useBatch(model: Result, colors: Colors, fill?: string) {
   useLayoutEffect(() => {
     if (!batch) return;
     model.geometries.forEach((geometry, index) => {
-      batch.setColorAt(index, objectColor(geometry.userData, colors, fill));
+      batch.setColorAt(
+        index,
+        selected?.has(geometry.userData.id)
+          ? new Color(colors.select)
+          : objectColor(geometry.userData, colors, fill),
+      );
     });
-  }, [batch, colors, fill, model]);
+  }, [batch, colors, fill, model, selected]);
 
   return batch;
 }

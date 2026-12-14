@@ -1,11 +1,13 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { type BufferGeometry } from "three";
 import type { Result } from "../CityJSONLoader";
-import { objectColor, useBatch, type Colors } from "./useBatch";
+import { useBatch, type Colors } from "./useBatch";
 
 export type CityObjectEvent<TEvent> = ThreeEvent<TEvent> & {
   geometries: BufferGeometry[];
   geometryId?: number;
+  layerId?: string;
+  selected?: boolean;
 };
 
 type CityObjectHandler<TEvent> = (event: CityObjectEvent<TEvent>) => void;
@@ -14,18 +16,20 @@ export default function BatchedCityObject3D({
   model,
   colors,
   fill,
+  selected,
   onClick,
   onPointerMove,
   onPointerOut,
 }: {
   model: Result;
   fill?: string;
+  selected?: ReadonlySet<string>;
   colors: Colors;
   onClick?: CityObjectHandler<MouseEvent>;
   onPointerMove?: CityObjectHandler<PointerEvent>;
   onPointerOut?: CityObjectHandler<PointerEvent>;
 }) {
-  const mesh = useBatch(model, colors, fill);
+  const mesh = useBatch(model, colors, fill, selected);
   if (!mesh) return null;
   const { geometries } = model;
   const extend = <T,>(ev: ThreeEvent<T>): CityObjectEvent<T> => ({
@@ -40,9 +44,7 @@ export default function BatchedCityObject3D({
     if (event.geometryId === undefined || ev.batchId === undefined) return;
     const geometry = geometries[event.geometryId];
     if (!geometry) return;
-    const data = geometry.userData;
-    data.selected = !data.selected;
-    mesh.setColorAt(ev.batchId, objectColor(data, colors, fill));
+    ev.stopPropagation();
     onClick?.(event);
   };
 

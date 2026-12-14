@@ -81,3 +81,23 @@ def test_mutating_nested_data_triggers_sync():
     assert len(changes) == 1
     assert changes[0]["old"][0]["data"]["vertices"][0][2] == 0
     assert changes[0]["new"][0]["data"]["vertices"][0][2] == 10
+
+
+def test_selection_and_clicks_are_independent():
+    from cityview import CityJSONLayer
+
+    view = MapView(layers=[CityJSONLayer("a"), CityJSONLayer("b")])
+    view.select("house", layer="a")
+    view.select("house", layer="a")
+    view.select("house", layer="b")
+    assert len(view.selected_objects) == 2
+    events = []
+    view.on_click(events.append)
+    click = {"event": "click", "object": {"id": "house", "layerId": "a"}}
+    view._handle_event(view, click, [])
+    view._handle_event(view, click, [])
+    view.on_click(events.append, remove=True)
+    view._handle_event(view, click, [])
+    assert events == [click["object"]] * 2
+    view.clear_selection()
+    assert view.selected_objects == []

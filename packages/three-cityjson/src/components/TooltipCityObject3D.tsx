@@ -14,6 +14,7 @@ export default function TooltipCityObject3D({
 }: {
   model: Result;
   fill?: string;
+  selected?: ReadonlySet<string>;
   colors: { default: string; select: string };
   onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
 }) {

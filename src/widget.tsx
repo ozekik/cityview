@@ -1,4 +1,4 @@
-import { createRender, useModelState } from "@anywidget/react";
+import { createRender, useModelState, useModel } from "@anywidget/react";
 import { useCallback, useMemo } from "react";
 
 import root from "react-shadow";
@@ -7,6 +7,7 @@ import {
   CityJSONLayer,
   type CityObjectEvent,
   type LayerStatus,
+  type ObjectRef,
   MapView,
   VirtualView,
 } from "three-cityjson";
@@ -37,6 +38,9 @@ export function deserializeLayer({
 }
 
 export function WidgetView() {
+  const model = useModel();
+  const [selected, setSelected] =
+    useModelState<ObjectRef[]>("selected_objects");
   const [mode] = useModelState<string>("mode");
 
   const [system] = useModelState<"geographic" | "local">("coordinate_system");
@@ -57,12 +61,14 @@ export function WidgetView() {
       const geometryId = ev.geometryId ?? ev.batchId;
       if (geometryId === undefined) return;
       const value = ev.geometries[geometryId]?.userData;
-      if (!value?.selected) return;
+      if (!value) return;
       const cityObject = { ...value };
       delete cityObject.selected;
+      if (ev.layerId !== undefined) cityObject.layerId = ev.layerId;
       setClick(cityObject);
+      model.send({ event: "click", object: cityObject, selected: ev.selected });
     },
-    [setClick],
+    [setClick, model],
   );
 
   return (
@@ -75,6 +81,8 @@ export function WidgetView() {
       {mode === "map" ? (
         <MapView
           layers={layers}
+          selectedObjects={selected}
+          onSelectionChange={setSelected}
           onStatus={setStatus}
           theme={theme}
           mapStyle={mapStyle}
@@ -84,6 +92,8 @@ export function WidgetView() {
         <VirtualView
           coordinateSystem={system}
           layers={layers}
+          selectedObjects={selected}
+          onSelectionChange={setSelected}
           onStatus={setStatus}
           theme={theme}
           onClick={handleObjectClick}
