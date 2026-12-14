@@ -21,6 +21,8 @@ def test_cityjson_layer_serialize_preserves_core_fields():
         "id": "demo-layer",
         "format": "cityjson",
         "data": payload,
+        "visible": True,
+        "opacity": 1.0,
         "getFillColor": "item => item.color",
     }
 

@@ -3,5 +3,7 @@
   "id": "terrain",
   "format": "cityjson",
   "data": {"vertices": [], "CityObjects": {}},
+  "visible": true,
+  "opacity": 1.0,
   "getFillColor": "#336699"
 }

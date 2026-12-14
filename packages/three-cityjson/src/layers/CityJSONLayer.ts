@@ -3,6 +3,8 @@ import { BaseLayer } from "./BaseLayer";
 export class CityJSONLayer extends BaseLayer {
   readonly type = "CityJSONLayer";
   id?: string;
+  visible = true;
+  opacity = 1;
   getFillColor?: string;
   url?: string;
   private blob?: { text: string; url: string };

@@ -47,13 +47,13 @@ def test_initial_layers_and_updates_are_isolated():
     layer = CityJSONLayer("buildings", data="first")
     for view_type in (MapView, VirtualView):
         view = view_type(layers=[layer], width=700, height="50vh")
-        snapshot = view.get_state()["_layers"]
-        assert snapshot == [layer.serialize()]
+        snapshot = view.get_state()["_source_0"]
+        assert snapshot == layer.source()
         assert view.width == 700 and view.height == "50vh"
         layer.data = "second"
         view.update()
-        assert snapshot[0]["data"] == "first"
-        assert view.get_state()["_layers"][0]["data"] == "second"
+        assert snapshot["data"] == "first"
+        assert view.get_state()["_source_0"]["data"] == "second"
         view.layers.clear()
         view.update()
         assert view._layers == []
@@ -75,12 +75,12 @@ def test_mutating_nested_data_triggers_sync():
     data = {"vertices": [[35, 139, 0]], "CityObjects": {}}
     view = VirtualView(layers=[CityJSONLayer(data=data)])
     changes = []
-    view.observe(changes.append, names="_layers")
+    view.observe(changes.append, names="_source_0")
     data["vertices"][0][2] = 10
     view.update()
     assert len(changes) == 1
-    assert changes[0]["old"][0]["data"]["vertices"][0][2] == 0
-    assert changes[0]["new"][0]["data"]["vertices"][0][2] == 10
+    assert changes[0]["old"]["data"]["vertices"][0][2] == 0
+    assert changes[0]["new"]["data"]["vertices"][0][2] == 10
 
 
 def test_selection_and_clicks_are_independent():
@@ -101,3 +101,31 @@ def test_selection_and_clicks_are_independent():
     assert events == [click["object"]] * 2
     view.clear_selection()
     assert view.selected_objects == []
+
+
+def test_updates_only_changed_traits_and_detaches_removed_layers():
+    from cityview import CityJSONLayer
+    from unittest.mock import Mock
+
+    a = CityJSONLayer("a", data="large")
+    b = CityJSONLayer("b", data="other")
+    view = MapView(layers=[a, b])
+    view.comm.kernel = True
+    sent = []
+    view.send_state = Mock(side_effect=lambda keys: sent.append(set(keys)))
+    a.opacity = 0.3
+    assert sent == [{"_style_0", "_revision"}]
+    assert view._style_0["opacity"] == 0.3
+    with view.batch_update():
+        a.visible = False
+        b.data = "replacement"
+        view.layers = [b, a]
+    assert view._source_1["data"] == "replacement"
+    assert view._layers[0]["slot"] == 1
+    assert sent[1] == {"_style_0", "_source_1", "_layers", "_revision"}
+    view.layers = [b]
+    revision = view._revision
+    a.visible = True
+    assert view._revision == revision
+    assert view._source_0 == {}
+    view.close()

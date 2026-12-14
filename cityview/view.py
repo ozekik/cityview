@@ -9,6 +9,7 @@ import anywidget
 import traitlets
 
 from .layers import BaseLayer
+from .layers.sync import LayerSync
 
 Theme = Literal["light", "dark"]
 
@@ -27,6 +28,7 @@ class BaseView(anywidget.AnyWidget):
     layer_status = traitlets.Dict().tag(sync=True)
     click = traitlets.Dict(allow_none=True).tag(sync=True)
     layers = traitlets.List()
+    _revision = traitlets.Int().tag(sync=True)
     _layers = traitlets.List().tag(sync=True)
 
     def __init__(
@@ -43,8 +45,10 @@ class BaseView(anywidget.AnyWidget):
         self.width = width
         self.height = height
         self.layers = list(layers)
-        self.update()
         super().__init__()
+        self._sync_layers = LayerSync(self)
+        self.update()
+        self.observe(self._refresh_layers, names="layers")
         self._click_handlers: list[Callable] = []
         self.on_msg(self._handle_event)
 
@@ -78,7 +82,21 @@ class BaseView(anywidget.AnyWidget):
 
     def update(self) -> None:
         """Synchronize the current layer list with the frontend."""
-        self._layers = [layer.serialize() for layer in self.layers]
+        self._sync_layers.update()
+
+    def _refresh_layers(self, change) -> None:
+        self.update()
+
+    def batch_update(self):
+        """Coalesce layer edits into one synchronization."""
+        return self._sync_layers.batch()
+
+    def close(self) -> None:
+        if hasattr(self, "_sync_layers"):
+            self._sync_layers.detach()
+            self.unobserve(self._refresh_layers, names="layers")
+            del self._sync_layers
+        super().close()
 
 
 class MapView(BaseView):

@@ -14,6 +14,8 @@ export default function TooltipCityObject3D({
 }: {
   model: Result;
   fill?: string;
+  opacity?: number;
+  visible?: boolean;
   selected?: ReadonlySet<string>;
   colors: { default: string; select: string };
   onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
@@ -44,7 +46,7 @@ export default function TooltipCityObject3D({
         colors={colors}
         {...props}
       />
-      {hovered !== undefined && displayValue && (
+      {props.visible !== false && hovered !== undefined && displayValue && (
         <Html
           position={pointer}
           style={{ pointerEvents: "none", userSelect: "none" }}

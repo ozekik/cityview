@@ -93,6 +93,7 @@ const initialiseDefaults = async (
 
   setModelState("layer_status", {});
   setModelState("selected_objects", []);
+  setModelState("_revision", 0);
   setModelState("mode", mode);
   setModelState("coordinate_system", "geographic");
   setModelState("width", "100%");
@@ -264,4 +265,22 @@ it("restores the shared Python payload and accepts an empty layer", async () => 
   expect(() => deserializeLayer({ type: "unknown", data: "" })).toThrow(
     /Unsupported/,
   );
+});
+
+it("combines only the referenced source and style slots", async () => {
+  const { readLayer } = await import("./widget");
+  const get = vi.fn((key: string) =>
+    key === "_source_3"
+      ? { data: "large", format: "cityjsonseq" }
+      : { visible: false, opacity: 0.4 },
+  );
+  const layer = readLayer({ id: "a", slot: 3, type: "CityJSONLayer" }, get);
+  expect(layer).toMatchObject({
+    id: "a",
+    data: "large",
+    visible: false,
+    opacity: 0.4,
+    format: "cityjsonseq",
+  });
+  expect(get.mock.calls).toEqual([["_source_3"], ["_style_3"]]);
 });
