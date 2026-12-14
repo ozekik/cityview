@@ -311,3 +311,25 @@ it("loads only intersecting tiles and switches meshes at distance thresholds", a
   expect(view.result.current.models[0].result.indexCount).toBe(3);
   view.unmount();
 });
+
+it("shows ready layers and shares pending requests during style updates", async () => {
+  const a = new CityJSONLayer(text(139));
+  const b = new CityJSONLayer(null);
+  b.url = "/slow.json";
+  let finish!: (response: Response) => void;
+  const fetch = vi.fn(
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const view = renderHook(useModels, { initialProps: [a, b] });
+  await waitFor(() => expect(view.result.current.models).toHaveLength(1));
+  a.opacity = 0.5;
+  view.rerender([a, b]);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await act(async () => finish(new Response(text(140))));
+  expect(view.result.current.models).toHaveLength(2);
+  view.unmount();
+});

@@ -26,7 +26,44 @@ export type LayerStatus = Record<
   | { status: "loading" | "ready" | "empty" | "outside" }
   | { status: "error"; message: string }
 >;
-type Scene = { models: Model[]; origin?: Point3D };
+type Scene = { models: Model[]; origin?: Point3D; system?: CoordinateSystem };
+
+type Resource = {
+  key: number;
+  source: Source;
+  controller: AbortController;
+  promise: Promise<Result>;
+  result?: Result;
+};
+
+function matches(a: Source, b: Source) {
+  return (
+    a.id === b.id &&
+    a.text === b.text &&
+    a.url === b.url &&
+    a.format === b.format &&
+    a.system === b.system &&
+    a.maxLod === b.maxLod
+  );
+}
+
+function acquire(source: Source, key: number): Resource {
+  const controller = new AbortController();
+  const promise = load(source, controller.signal);
+  const resource: Resource = { source, key, promise, controller };
+  promise.then(
+    (result) => {
+      if (controller.signal.aborted) dispose(result);
+      else resource.result = result;
+    },
+    () => {},
+  );
+  return resource;
+}
+
+function dispose(result: Result) {
+  for (const geometry of result.geometries) geometry.dispose();
+}
 
 async function load(layer: Source, signal: AbortSignal) {
   const { text, format, system, url } = layer;
@@ -42,8 +79,9 @@ async function load(layer: Source, signal: AbortSignal) {
   return toThree(data);
 }
 
-function release(model: Model) {
-  for (const geometry of model.result.geometries) geometry.dispose();
+function release(model: Resource) {
+  model.controller.abort();
+  if (model.result) dispose(model.result);
 }
 
 export function useModels(
@@ -58,89 +96,104 @@ export function useModels(
   );
   const [scene, setScene] = useState<Scene>({ models: [] });
 
-  const current = useRef<Model[]>([]);
+  const current = useRef<Resource[]>([]);
   const serial = useRef(0);
 
   useEffect(() => {
     const policy: ("outside" | number | null)[] = JSON.parse(policyKey);
-    const controller = new AbortController();
-    const { signal } = controller;
+    let active = true;
     const unused = new Set(current.current);
-    const pending = new Set<Model>();
+    const resources: Resource[] = [];
     const ids = layers.map((layer, i) => layer.id ?? String(i));
-    const status: LayerStatus = Object.fromEntries(
-      ids.map((id) => [id, { status: "loading" }]),
-    );
-    onStatus?.({ ...status });
-    const tasks = layers.map(async (layer, index) => {
-      const layerId = ids[index];
-      const maxLod = policy[index] ?? undefined;
-      if (maxLod === "outside") return;
-      if (!layer.url && !layer.data) return undefined;
-      const { id, data, url, format } = layer;
-      const text = url
-        ? undefined
-        : typeof data === "string"
-          ? data
-          : JSON.stringify(data);
-      const source = { maxLod, system, id, text, url, format };
-      for (const model of unused) {
-        const previous = model.source;
-        if (
-          maxLod === previous.maxLod &&
-          system === previous.system &&
-          id === previous.id &&
-          text === previous.text &&
-          url === previous.url &&
-          format === previous.format
-        ) {
-          unused.delete(model);
-          return { ...model, layer, layerId };
-        }
-      }
-      const result = await load(source, signal);
-      const model = { layer, layerId, source, result, key: ++serial.current };
-      if (signal.aborted) release(model);
-      else pending.add(model);
-      return model;
-    });
-
-    // Keep layer order independent of network timing and publish one coherent scene.
-    Promise.allSettled(tasks).then((results) => {
-      if (signal.aborted) return;
-      const models: Model[] = [];
-      results.forEach((result, index) => {
-        const id = ids[index];
-        if (result.status === "rejected") {
-          status[id] = {
-            status: "error",
-            message: String(result.reason?.message ?? result.reason),
-          };
-        } else {
-          if (result.value) models.push(result.value);
-          status[id] = {
-            status:
-              policy[index] === "outside"
-                ? "outside"
-                : result.value?.result.geometries.length
-                  ? "ready"
-                  : "empty",
-          };
-        }
-      });
-      pending.clear();
-      unused.forEach(release);
-      current.current = models;
-      const visible = models.filter((model) => model.result.geometries.length);
+    const status: LayerStatus = Object.create(null);
+    const ready = new Map<number, Model>();
+    function publish() {
+      if (!active) return;
+      const visible = Array.from(ready.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([, model]) => model);
+      // The first nonempty input establishes the origin even when requests finish out of order.
+      const first = ids.find((id) =>
+        ["ready", "loading"].includes(status[id].status),
+      );
+      const origin =
+        first !== undefined && status[first].status === "ready"
+          ? visible[0]?.result.origin
+          : undefined;
       setScene((previous) => ({
         models: visible,
-        origin: previous.origin ?? visible[0]?.result.origin,
+        system,
+        origin:
+          previous.system === system ? (previous.origin ?? origin) : origin,
       }));
       onStatus?.({ ...status });
+    }
+    layers.forEach((layer, index) => {
+      const layerId = ids[index];
+      const maxLod = policy[index] ?? undefined;
+      if (maxLod === "outside" || (!layer.data && !layer.url)) {
+        status[layerId] = {
+          status: maxLod === "outside" ? "outside" : "empty",
+        };
+        return;
+      }
+      const { id, data, url, format } = layer;
+      try {
+        const text = url
+          ? undefined
+          : typeof data === "string"
+            ? data
+            : JSON.stringify(data);
+        const source = { maxLod, system, id, text, url, format };
+        const entry =
+          Array.from(unused).find((candidate) =>
+            matches(candidate.source, source),
+          ) ?? acquire(source, ++serial.current);
+        unused.delete(entry);
+        resources.push(entry);
+        const accept = (result: Result) => {
+          if (result.geometries.length) {
+            ready.set(index, {
+              layer,
+              layerId,
+              source,
+              result,
+              key: entry.key,
+            });
+            status[layerId] = { status: "ready" };
+          } else status[layerId] = { status: "empty" };
+        };
+        if (entry.result) accept(entry.result);
+        else {
+          status[layerId] = { status: "loading" };
+          entry.promise.then(
+            (result) => {
+              if (!active) return;
+              accept(result);
+              publish();
+            },
+            (reason) => {
+              if (!active) return;
+              status[layerId] = {
+                status: "error",
+                message: String(reason?.message ?? reason),
+              };
+              current.current = current.current.filter(
+                (item) => item !== entry,
+              );
+              publish();
+            },
+          );
+        }
+      } catch (error) {
+        status[layerId] = { status: "error", message: String(error) };
+      }
     });
+    current.current = resources;
+    unused.forEach(release);
+    publish();
     return () => {
-      controller.abort();
-      pending.forEach(release);
+      active = false;
     };
   }, [layers, onStatus, system, policyKey]);
 
