@@ -1,25 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from abc import ABC, abstractmethod
+from typing import Any, ClassVar
 
 
-def to_camel(s: str):
-    parts = iter(s.split("_"))
-    return next(parts) + "".join(i.title() for i in parts)
+class BaseLayer(ABC):
+    type: ClassVar[str]
 
-
-@dataclass
-class BaseLayer:
-    type: str
-    # data: Any | None = None
-    # id: str | None = None
-
-    # def __init__(
-    #     self,
-    #     data: Any | None = None,
-    #     id: str | None = None,
-    #     **kwargs,
-    # ):
-    #     self.id = id
-    #     self.data = data
-    #     self._kwargs = kwargs
+    @abstractmethod
+    def serialize(self) -> dict[str, Any]:
+        """Return the widget's JSON-compatible layer payload."""

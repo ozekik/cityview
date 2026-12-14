@@ -1,15 +1,22 @@
 import { act, render, waitFor } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 import * as threeCityjson from "three-cityjson";
 import { BufferGeometry } from "three";
 import { WidgetView, deserializeLayer } from "./widget";
 
 vi.mock("three-cityjson", async () => {
-  const { CityJSONLayer } = await import(
-    "../packages/three-cityjson/src/layers/CityJSONLayer"
-  );
+  const { CityJSONLayer } =
+    await import("../packages/three-cityjson/src/layers/CityJSONLayer");
   return { CityJSONLayer, MapView: vi.fn(), VirtualView: vi.fn() };
 });
 
@@ -129,11 +136,9 @@ describe("widget helpers", () => {
 describe("WidgetView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mapViewSpy = vi
-      .spyOn(threeCityjson, "MapView")
-      .mockImplementation(() => {
-        return React.createElement("div", { "data-testid": "map-view" });
-      });
+    mapViewSpy = vi.spyOn(threeCityjson, "MapView").mockImplementation(() => {
+      return React.createElement("div", { "data-testid": "map-view" });
+    });
     virtualViewSpy = vi
       .spyOn(threeCityjson, "VirtualView")
       .mockImplementation(() => {
@@ -238,7 +243,21 @@ describe("WidgetView", () => {
       } as threeCityjson.CityObjectEvent<MouseEvent>);
     });
 
-    expect(clickSetter).toHaveBeenCalledExactlyOnceWith({ identifier: "feature-1" });
+    expect(clickSetter).toHaveBeenCalledExactlyOnceWith({
+      identifier: "feature-1",
+    });
     expect(geometry.userData.selected).toBe(true);
   });
+});
+
+it("restores the shared Python payload and accepts an empty layer", async () => {
+  const { default: payload } = await import("../tests/layer.json");
+  if (payload.format !== "cityjson")
+    throw new Error("Expected CityJSON fixture");
+  const layer = deserializeLayer({ ...payload, format: payload.format });
+  expect(layer).toMatchObject(payload);
+  expect(deserializeLayer({ data: null }).data).toBeNull();
+  expect(() => deserializeLayer({ type: "unknown", data: "" })).toThrow(
+    /Unsupported/,
+  );
 });

@@ -1,4 +1,7 @@
 import json
+from pathlib import Path
+
+import pytest
 
 from cityview.layers.cityjson import CityJSONLayer
 
@@ -14,6 +17,7 @@ def test_cityjson_layer_serialize_preserves_core_fields():
     serialized = layer.serialize()
 
     assert serialized == {
+        "type": "CityJSONLayer",
         "id": "demo-layer",
         "format": "cityjson",
         "data": payload,
@@ -25,3 +29,13 @@ def test_cityjson_layer_can_overwrite_format():
     layer = CityJSONLayer(id=None, data=None, format="cityjsonseq")
 
     assert layer.serialize()["format"] == "cityjsonseq"
+
+
+def test_shared_layer_payload():
+    expected = json.loads(Path(__file__).with_name("layer.json").read_text())
+    layer = CityJSONLayer(
+        "terrain", data={"vertices": [], "CityObjects": {}}, get_fill_color="#336699"
+    )
+    assert layer.serialize() == expected
+    with pytest.raises(TypeError):
+        CityJSONLayer(data={}, format="cityjsonseq").serialize()
