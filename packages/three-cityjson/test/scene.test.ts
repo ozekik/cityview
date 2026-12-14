@@ -1,0 +1,162 @@
+// MapLibre creates a worker URL on import. jsdom does not run the worker.
+vi.hoisted(() => {
+  URL.createObjectURL = () => "blob:map-worker";
+});
+import { renderHook, waitFor, act } from "@testing-library/react";
+import { StrictMode } from "react";
+import { Color } from "three";
+import { afterEach, expect, it, vi } from "vitest";
+import { CityJSONLoader } from "../src/CityJSONLoader";
+import { CityJSONLayer } from "../src/layers/CityJSONLayer";
+import { useModels } from "../src/components/useModels";
+import { useBatch } from "../src/components/useBatch";
+import { offset } from "../src/geometry/coordinates";
+
+function text(lon: number) {
+  const geometry = [
+    { type: "MultiSurface", boundaries: [[[0, 1, 2]]], lod: "1" },
+  ];
+  return JSON.stringify({
+    vertices: [
+      [35, lon, 0],
+      [35, lon + 0.001, 0],
+      [35.001, lon, 0],
+    ],
+    CityObjects: { building: { type: "Building", geometry } },
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("keeps independent origins and reuses unchanged models across updates", async () => {
+  const west = new CityJSONLayer(text(139));
+  const east = new CityJSONLayer(text(139.01));
+  const first = renderHook(useModels, {
+    initialProps: [west, east],
+    wrapper: StrictMode,
+  });
+  const second = renderHook(useModels, { initialProps: [east] });
+  await waitFor(() => expect(first.result.current.models).toHaveLength(2));
+  const { models, origin } = first.result.current;
+  expect(second.result.current.origin).toEqual(models[1].result.origin);
+  expect(offset(models[1].result.origin, origin!)[0]).toBeGreaterThan(800);
+  const disposed = vi.spyOn(models[0].result.geometries[0], "dispose");
+  const retained = vi.spyOn(models[1].result.geometries[0], "dispose");
+  first.rerender([east, new CityJSONLayer(text(140))]);
+  await waitFor(() => expect(disposed).toHaveBeenCalledTimes(1));
+  expect(first.result.current.models[0].result).toBe(models[1].result);
+  expect(first.result.current.origin).toBe(origin);
+  expect(retained).not.toHaveBeenCalled();
+  first.unmount();
+  expect(retained).toHaveBeenCalledTimes(1);
+  second.unmount();
+});
+
+it("orders remote models by input and cancels obsolete requests", async () => {
+  const remote = new CityJSONLayer(null);
+  remote.url = "/west.json";
+  let finish!: (response: Response) => void;
+  const request = vi.fn(
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  vi.stubGlobal("fetch", request);
+  const east = new CityJSONLayer(text(139.01));
+  const view = renderHook(useModels, { initialProps: [remote, east] });
+  await act(async () => finish(new Response(text(139))));
+  expect(view.result.current.origin?.[1]).toBeCloseTo(139, 3);
+  view.rerender([]);
+  await waitFor(() => expect(view.result.current.models).toHaveLength(0));
+  view.rerender([remote]);
+  view.rerender([east]);
+  await act(async () => finish(new Response(text(140))));
+  expect(view.result.current.models[0].layer).toBe(east);
+  view.unmount();
+});
+
+it("rebuilds same-sized batches and retains selection through theme changes", () => {
+  const loader = new CityJSONLoader();
+  const model = loader.parse(text(139));
+  const colors = { default: "#ff0000", select: "#00ff00" };
+  const hook = renderHook(({ data, palette }) => useBatch(data, palette), {
+    initialProps: { data: model, palette: colors },
+    wrapper: StrictMode,
+  });
+  const mesh = hook.result.current!;
+  const dispose = vi.spyOn(mesh, "dispose");
+  const color = new Color();
+  mesh.getColorAt(0, color);
+  expect(color.getHexString()).toBe("ff0000");
+  model.geometries[0].userData.selected = true;
+  hook.rerender({ data: model, palette: { ...colors, select: "#0000ff" } });
+  expect(hook.result.current).toBe(mesh);
+  mesh.getColorAt(0, color);
+  expect(color.getHexString()).toBe("0000ff");
+  hook.rerender({ data: loader.parse(text(140)), palette: colors });
+  expect(dispose).toHaveBeenCalledTimes(1);
+  const replacement = hook.result.current!;
+  expect(replacement).not.toBe(mesh);
+  const cleanup = vi.spyOn(replacement.geometry, "dispose");
+  hook.unmount();
+  expect(cleanup).toHaveBeenCalledTimes(1);
+});
+
+it("revokes only owned URLs and never includes the format fragment", () => {
+  const revokeObjectURL = vi.fn();
+  vi.stubGlobal("URL", {
+    createObjectURL: vi.fn(() => "blob:1"),
+    revokeObjectURL,
+  });
+  const layer = new CityJSONLayer("demo", "cityjsonseq");
+  expect(layer.getUrl()).toBe("blob:1#format=seq");
+  expect(layer.getUrl()).toBe("blob:1#format=seq");
+  layer.dispose();
+  layer.url = "https://example.org/data";
+  layer.dispose();
+  expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:1");
+});
+
+it("uses literal and attribute colors without executing expressions", async () => {
+  const { objectColor } = await import("../src/components/useBatch");
+  const data = { attributes: { color: "#336699" } };
+  const palette = { default: "#000000", select: "#ffffff" };
+  for (const fill of ["#336699", "attributes.color", "item => item.color"]) {
+    expect(objectColor(data, palette, fill).getHexString()).toBe("336699");
+  }
+  expect(objectColor(data, palette, "item => alert()").getHexString()).toBe(
+    "000000",
+  );
+});
+
+it("matches serialized snapshots across reordering and detects nested data changes", async () => {
+  const a = new CityJSONLayer(JSON.parse(text(139)));
+  const b = new CityJSONLayer(text(140));
+  a.id = "a";
+  const view = renderHook(useModels, { initialProps: [a, b] });
+  await waitFor(() => expect(view.result.current.models).toHaveLength(2));
+  const [first, second] = view.result.current.models;
+  const updated = new CityJSONLayer(JSON.parse(text(139)));
+  updated.id = "a";
+  updated.getFillColor = "red";
+  view.rerender([b, updated]);
+  await waitFor(() =>
+    expect(view.result.current.models[1].layer).toBe(updated),
+  );
+  expect(view.result.current.models.map((m) => m.key)).toEqual([
+    second.key,
+    first.key,
+  ]);
+  const data = updated.data as { vertices: number[][] };
+  data.vertices[0][2] = 100;
+  view.rerender([b, updated]);
+  await waitFor(() =>
+    expect(view.result.current.models[1].key).not.toBe(first.key),
+  );
+  expect(view.result.current.models[1].result.origin[2]).toBeCloseTo(100 / 3);
+  view.unmount();
+});
