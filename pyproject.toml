@@ -1,6 +1,6 @@
 [project]
 name = "cityview"
-version = "0.2.0"
+version = "0.3.0"
 description = "CityJSON renderer for Jupyter Notebook / JupyterLab"
 authors = [{ name = "Kentaro Ozeki", email = "32771324+ozekik@users.noreply.github.com" }]
 license = "MIT"
