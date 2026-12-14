@@ -1,16 +1,18 @@
 {
   "name": "three-cityjson",
   "description": "CityJSON loader and viewer for Three.js and React-three-fiber",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "author": "Kentaro Ozeki",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ozekik/cityview"
+    "url": "git+https://github.com/ozekik/cityview.git",
+    "directory": "packages/three-cityjson"
   },
   "files": [
     "dist",
+    "CHANGELOG.md",
     "NOTICE.txt"
   ],
   "scripts": {
