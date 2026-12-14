@@ -11,6 +11,7 @@ Supports [CityJSON format](https://www.cityjson.org/) and [CityJSONSeq format](h
 
 - [Packages](#packages)
 - [Installation](#installation)
+- [Development](#development)
 - [Usage](#usage)
 - [Roadmap](#roadmap)
 - [License](#license)
@@ -27,6 +28,26 @@ Supports [CityJSON format](https://www.cityjson.org/) and [CityJSONSeq format](h
 ```bash
 pip install cityview
 ```
+
+## Development
+
+Use Python 3.11 or later, uv, Node.js and pnpm. From the repository root:
+
+```bash
+uv sync --locked
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm test
+pnpm run build
+uv run --locked pytest
+uv build
+```
+
+The default environment includes JupyterLab and the test dependencies.
+Run `uv run --locked --isolated jupyter lab` to start JupyterLab outside the
+Node.js module scope of this repository. After changing the
+frontend, rebuild the widget before packaging so the wheel includes the
+updated JavaScript and CSS. Commit `uv.lock` with Python dependency changes.
 
 ## Usage
 
