@@ -1,11 +1,9 @@
 import { coordsToVector3 } from "react-three-map/maplibre";
 
 import { BufferGeometry, FileLoader, Loader } from "three";
-import { buildGeometries } from "./geometry/buildGeometries";
-import { inferFormat, readDocument, type Format } from "./parser/cityjson";
-
-import { Point3D } from "./types/CityJSON";
-import { getCentroid } from "./utils";
+import { inferFormat, type Format } from "./core/parser/cityjson";
+import { parseMeshes, type Point3D } from "./core";
+import { toThree } from "./three/toThree";
 
 export type Result = {
   geometries: BufferGeometry[];
@@ -58,42 +56,7 @@ class CityJSONLoader extends Loader<Result> {
   }
 
   parse(text: string, format = this.format): Result {
-    const { decode, features } = readDocument(text, format);
-    // Decoding is affine, so we can transform the centroid once per feature.
-    const origin: Point3D = [0, 0, 0];
-    let count = 0;
-    for (const { vertices } of features()) {
-      if (!vertices.length) continue;
-      const center = decode(getCentroid(vertices));
-      count++;
-      for (let i = 0; i < 3; i++) origin[i] += center[i];
-    }
-    if (count) for (let i = 0; i < 3; i++) origin[i] /= count;
-    const projectedOrigin = this.transform([origin], origin)[0];
-    const geometries: BufferGeometry[] = [];
-    for (const { vertices, CityObjects } of features()) {
-      if (!vertices.length) continue;
-      // These arrays belong to the parser, never to the caller.
-      for (let i = 0; i < vertices.length; i++)
-        vertices[i] = decode(vertices[i]);
-      const projected = this.transform(vertices, origin);
-      for (const geometry of buildGeometries(
-        CityObjects,
-        projected,
-        projectedOrigin,
-      )) {
-        geometries.push(geometry);
-      }
-    }
-    const vertexCount = geometries.reduce(
-      (n, g) => n + g.attributes.position.count,
-      0,
-    );
-    const indexCount = geometries.reduce(
-      (n, g) => n + (g.index?.count ?? 0),
-      0,
-    );
-    return { geometries, vertexCount, indexCount, origin };
+    return toThree(parseMeshes(text, format, this.transform.bind(this)));
   }
 }
 

@@ -1,4 +1,3 @@
-import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from "three";
 import type { CityJSON, Geometry, Point3D } from "../types/CityJSON";
 import { selectHighestLod } from "./selectLod";
 import { appendSurface } from "./triangulate";
@@ -21,12 +20,20 @@ function* surfaces(geometry: Geometry): Generator<number[][]> {
   }
 }
 
+export type MeshData = {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  uv: Float32Array;
+  object: { id: string; type: string; attributes?: Record<string, unknown> };
+};
+
 export function buildGeometries(
   objects: CityJSON["CityObjects"],
   vertices: Point3D[],
   projectedOrigin: Point3D,
 ) {
-  const geometries: BufferGeometry[] = [];
+  const geometries: MeshData[] = [];
   for (const [id, object] of Object.entries(objects)) {
     const positions: number[] = [];
     const faces: number[] = [];
@@ -36,10 +43,6 @@ export function buildGeometries(
       }
     }
     if (!faces.length) continue;
-    const geometry = new BufferGeometry();
-
-    geometry.setIndex(faces);
-
     const uv = new Float32Array((positions.length / 3) * 2);
     for (let i = 0, j = 0; i < positions.length; i += 3) {
       uv[j++] = positions[i];
@@ -47,15 +50,35 @@ export function buildGeometries(
       positions[i] -= projectedOrigin[0];
       positions[i + 2] -= projectedOrigin[2];
     }
-    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-    geometry.computeVertexNormals();
-    geometry.setAttribute("uv", new BufferAttribute(uv, 2));
-    geometry.userData = {
-      id,
-      type: object.type,
-      attributes: object.attributes,
-    };
-    geometries.push(geometry);
+    const normals = new Float32Array(positions.length);
+    for (let i = 0; i < faces.length; i += 3) {
+      const a = 3 * faces[i],
+        b = 3 * faces[i + 1],
+        c = 3 * faces[i + 2];
+      const ux = positions[b] - positions[a],
+        uy = positions[b + 1] - positions[a + 1],
+        uz = positions[b + 2] - positions[a + 2];
+      const vx = positions[c] - positions[a],
+        vy = positions[c + 1] - positions[a + 1],
+        vz = positions[c + 2] - positions[a + 2];
+      for (const j of [a, b, c]) {
+        normals[j] += uy * vz - uz * vy;
+        normals[j + 1] += uz * vx - ux * vz;
+        normals[j + 2] += ux * vy - uy * vx;
+      }
+    }
+    for (let i = 0; i < normals.length; i += 3) {
+      const length =
+        Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1;
+      for (let j = i; j < i + 3; j++) normals[j] /= length;
+    }
+    geometries.push({
+      positions: new Float32Array(positions),
+      indices: new Uint32Array(faces),
+      normals,
+      uv,
+      object: { id, type: object.type, attributes: object.attributes },
+    });
   }
   return geometries;
 }

@@ -1,4 +1,4 @@
-import { Earcut } from "three/src/extras/Earcut.js";
+import earcut from "earcut";
 import type { Point3D } from "../types/CityJSON";
 
 // Drop the dominant axis of Newell's normal. Orient the plane to preserve winding.
@@ -42,6 +42,5 @@ export function appendSurface(
       positions.push(vertex[0], vertex[1], vertex[2]);
     }
   }
-  for (const index of Earcut.triangulate(plane, holes, 2))
-    indices.push(base + index);
+  for (const index of earcut(plane, holes, 2)) indices.push(base + index);
 }
