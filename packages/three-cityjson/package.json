@@ -19,14 +19,16 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },
-  "main": "./dist/index.umd.cjs",
-  "module": "./dist/index.js",
+  "main": "./dist/three-cityjson.umd.cjs",
+  "module": "./dist/three-cityjson.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "require": "./dist/three-cityjson.umd.cjs",
       "import": "./dist/three-cityjson.js"
-    }
+    },
+    "./style.css": "./dist/three-cityjson.css"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
