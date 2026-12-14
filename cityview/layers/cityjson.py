@@ -13,6 +13,7 @@ class CityJSONLayer(BaseLayer):
     """A CityJSON document or CityJSONSeq text with observable styling."""
 
     type = "CityJSONLayer"
+    url = traitlets.Unicode(default_value=None, allow_none=True)
     data = traitlets.Union([traitlets.Unicode(), traitlets.Dict()], allow_none=True)
     format = traitlets.Enum(["cityjson", "cityjsonseq"], default_value="cityjson")
     fill_color = traitlets.Union(
@@ -24,6 +25,7 @@ class CityJSONLayer(BaseLayer):
         self,
         id: str | None = None,
         *,
+        url: str | None = None,
         data: str | dict[str, Any] | None = None,
         format: Literal["cityjson", "cityjsonseq"] = "cityjson",
         get_fill_color: FillColor | None = None,
@@ -32,7 +34,7 @@ class CityJSONLayer(BaseLayer):
         opacity: float = 1.0,
     ) -> None:
         super().__init__(
-            id=id, data=data, format=format, visible=visible, opacity=opacity,
+            id=id, url=url, data=data, format=format, visible=visible, opacity=opacity,
             fill_color=fill_color if fill_color is not None else get_fill_color,
         )
 
@@ -47,6 +49,10 @@ class CityJSONLayer(BaseLayer):
     def source(self) -> dict[str, Any]:
         if self.format == "cityjsonseq" and isinstance(self.data, dict):
             raise TypeError("CityJSONSeq data must be text")
+        if self.url:
+            if self.data is not None:
+                raise ValueError("Specify only one of data and url")
+            return {"format": self.format, "url": self.url, "data": None}
         return {"format": self.format, "data": deepcopy(self.data)}
 
     def style(self) -> dict[str, Any]:

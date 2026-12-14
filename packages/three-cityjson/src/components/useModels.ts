@@ -27,16 +27,15 @@ export type LayerStatus = Record<
 type Scene = { models: Model[]; origin?: Point3D };
 
 async function load(layer: Source, signal: AbortSignal) {
-  let { text, format, system } = layer;
-  if (layer.url) {
-    const response = await fetch(layer.url, { signal });
-    if (!response.ok)
-      throw new Error(`CityJSON request failed: ${response.status}`);
-    text = await response.text();
-    format = inferFormat(layer.url, format);
-  }
-  if (!text) throw new Error("Missing CityJSON data");
-  const data = await parseAsync({ text, format, system }, signal);
+  const { text, format, system, url } = layer;
+  const input = url
+    ? {
+        url: new URL(url, document.baseURI).href,
+        format: inferFormat(url, format),
+        system,
+      }
+    : { text: text ?? "", format, system };
+  const data = await parseAsync(input, signal);
   signal.throwIfAborted();
   return toThree(data);
 }

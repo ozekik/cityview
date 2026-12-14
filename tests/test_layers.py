@@ -53,3 +53,10 @@ def test_color_scales_serialize_on_style_updates():
     assert view._style_0["getFillColor"]["domain"] == [0, 10]
     with pytest.raises(ValueError):
         cv.ContinuousColor("height", (1, 1))
+
+
+def test_remote_source():
+    layer = CityJSONLayer(url="/tiles/a.city.jsonl", format="cityjsonseq")
+    assert layer.source()["url"] == "/tiles/a.city.jsonl"
+    with pytest.raises(ValueError):
+        CityJSONLayer(url="/tile", data="inline").source()

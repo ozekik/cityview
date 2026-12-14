@@ -19,6 +19,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 
 export type SerializedLayer = {
+  url?: string;
   id?: string | null;
   data: string | object | null;
   format?: "cityjson" | "cityjsonseq" | null;
@@ -30,6 +31,7 @@ export type SerializedLayer = {
 
 export function deserializeLayer({
   id,
+  url,
   type,
   data,
   format,
@@ -42,6 +44,7 @@ export function deserializeLayer({
   const layer = new CityJSONLayer(data, format ?? undefined);
   layer.visible = visible ?? true;
   layer.opacity = opacity ?? 1;
+  layer.url = url;
   layer.id = id ?? undefined;
   layer.getFillColor = getFillColor ?? undefined;
   return layer;

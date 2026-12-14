@@ -49,3 +49,41 @@ it("uses metric axes and shared offsets for projected data", async () => {
   expect([...meshes[0].positions]).toEqual([-1, 7, 1, 2, 7, 1, -1, 7, -2]);
   expect(offset(origin, [2000, 5000, 0], "local")).toEqual([1, 0, -1]);
 });
+
+it("streams UTF-8 split inside a feature and retains the last unterminated line", async () => {
+  const { readStream } = await import("../src/core/source");
+  const make = (x: number) =>
+    JSON.stringify({
+      vertices: [
+        [x, 0, 0],
+        [x + 1, 0, 0],
+        [x, 1, 0],
+      ],
+      CityObjects: {
+        住宅: {
+          type: "Building",
+          geometry: [
+            { type: "MultiSurface", lod: 1, boundaries: [[[0, 1, 2]]] },
+          ],
+        },
+      },
+    });
+  const bytes = new TextEncoder().encode(
+    [
+      '{"transform":{"scale":[2,2,2],"translate":[1,2,3]}}',
+      make(1),
+      "",
+      make(5),
+    ].join("\r\n"),
+  );
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const byte of bytes) c.enqueue(Uint8Array.of(byte));
+      c.close();
+    },
+  });
+  const { meshes } = await readStream(body, "local");
+  expect(meshes.map((m) => m.object.id)).toEqual(["住宅", "住宅"]);
+  expect(meshes[1].positions[0] - meshes[0].positions[0]).toBeCloseTo(8);
+  expect(meshes[0].positions[1]).toBe(3);
+});
