@@ -259,3 +259,55 @@ it("maps categories and clamps continuous palettes in sRGB", async () => {
     }).getHexString(),
   ).toBe("fde725");
 });
+
+it("loads only intersecting tiles and switches meshes at distance thresholds", async () => {
+  const tile = new CityJSONLayer(null);
+  tile.url = "/tile.city.jsonl";
+  tile.id = "tile";
+  tile.bounds = [138, 34, 140, 36];
+  tile.lodByDistance = [
+    [500, 1],
+    [2000, 0],
+  ];
+  const report = vi.fn();
+  const feature = JSON.parse(text(139));
+  const building = feature.CityObjects.building;
+  building.geometry.push({
+    ...building.geometry[0],
+    lod: 2,
+    boundaries: [[[0, 1, 2]], [[0, 1, 2]]],
+  });
+  const request = vi.fn(
+    async () => new Response("{}\n" + JSON.stringify(feature)),
+  );
+  vi.stubGlobal("fetch", request);
+  const layers = [tile];
+  const view = renderHook(
+    ({ distance, lon }) =>
+      useModels(layers, report, "geographic", {
+        distance,
+        bounds: [lon, 35, lon + 1, 36],
+      }),
+    { initialProps: { lon: 130, distance: 100 } },
+  );
+  await waitFor(() =>
+    expect(report).toHaveBeenLastCalledWith({ tile: { status: "outside" } }),
+  );
+  expect(request).not.toHaveBeenCalled();
+  view.rerender({ lon: 139, distance: 100 });
+  await waitFor(() =>
+    expect(view.result.current.models[0]?.result.indexCount).toBe(6),
+  );
+  view.rerender({ lon: 139, distance: 150 });
+  expect(request).toHaveBeenCalledTimes(1);
+  view.rerender({ lon: 139, distance: 700 });
+  await waitFor(() =>
+    expect(view.result.current.models[0]?.result.indexCount).toBe(3),
+  );
+  view.rerender({ lon: 139, distance: 2500 });
+  await waitFor(() =>
+    expect(view.result.current.models[0]?.source.maxLod).toBe(0),
+  );
+  expect(view.result.current.models[0].result.indexCount).toBe(3);
+  view.unmount();
+});

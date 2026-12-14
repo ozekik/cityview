@@ -1,3 +1,4 @@
+import { mapDistance, type Viewport } from "../layers/viewport";
 import { bounds, type MapViewState, type CameraProps } from "./camera";
 import { useEffect, useState, useRef } from "react";
 import Map, { type MapRef, NavigationControl } from "react-map-gl/maplibre";
@@ -21,8 +22,51 @@ export default function MapView({
   onViewStateChange,
   ...props
 }: ViewProps & CameraProps<MapViewState> & { mapStyle?: string }) {
-  const { models, origin } = useModels(layers, onStatus);
+  const [viewport, setViewport] = useState<Viewport>({
+    distance: 0,
+    bounds: undefined,
+  });
+  const { models, origin } = useModels(
+    layers,
+    onStatus,
+    "geographic",
+    viewport,
+  );
+  const tile = layers.find((layer) => layer.bounds)?.bounds;
+  const anchor =
+    initialViewState ??
+    (tile
+      ? {
+          longitude: (tile[0] + tile[2]) / 2,
+          latitude: (tile[1] + tile[3]) / 2,
+          zoom: 13,
+          pitch: 40,
+          bearing: 0,
+        }
+      : undefined);
   const [map, setMap] = useState<MapRef | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const update = () => {
+      const b = map.getBounds();
+      setViewport({
+        bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+        distance: mapDistance(
+          map.getCenter().lat,
+          map.getZoom(),
+          map.getContainer().clientHeight,
+          map.getVerticalFieldOfView(),
+        ),
+      });
+    };
+    update();
+    map.on("moveend", update);
+    map.on("resize", update);
+    return () => {
+      map.off("moveend", update);
+      map.off("resize", update);
+    };
+  }, [map]);
   const last = useRef(-1);
   useEffect(() => {
     if (!map) return;
@@ -53,8 +97,8 @@ export default function MapView({
         bearing: bearing ?? map.getBearing(),
       });
     } else {
-      if (!initialViewState && !origin) return;
-      const state = initialViewState ?? {
+      if (!anchor && !origin) return;
+      const state = anchor ?? {
         latitude: origin![0],
         longitude: origin![1],
         zoom: 13,
@@ -65,7 +109,7 @@ export default function MapView({
       onViewStateChange?.(state);
     }
     last.current = seq;
-  }, [map, origin, models, initialViewState, navigation, onViewStateChange]);
+  }, [map, origin, models, anchor, navigation, onViewStateChange]);
 
   return (
     <Map
@@ -74,7 +118,7 @@ export default function MapView({
         viewState: { latitude, longitude, zoom, bearing, pitch },
       }) => onViewStateChange?.({ latitude, longitude, zoom, bearing, pitch })}
       initialViewState={
-        initialViewState ?? {
+        anchor ?? {
           latitude: 0,
           longitude: 0,
           zoom: 13,

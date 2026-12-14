@@ -1,6 +1,9 @@
 import type { Geometry } from "../types/CityJSON";
 
-export function selectHighestLod(geometries: Geometry[] = []) {
+export function selectHighestLod(
+  geometries: Geometry[] = [],
+  limit = Infinity,
+) {
   const result: Geometry[] = [];
   let highest = -Infinity;
   for (const geometry of geometries) {
@@ -21,8 +24,14 @@ export function selectHighestLod(geometries: Geometry[] = []) {
     )
       continue;
     const lod = Number(value);
-    if (!Number.isFinite(lod) || lod < 0 || lod < highest) continue;
-    if (lod > highest) result.length = 0;
+    if (!Number.isFinite(lod) || lod < 0) continue;
+    // Prefer the best available level below the limit, otherwise the coarsest.
+    if (
+      result.length &&
+      (highest <= limit ? lod > limit || lod < highest : lod > highest)
+    )
+      continue;
+    if (lod !== highest) result.length = 0;
     highest = lod;
     result.push(geometry);
   }

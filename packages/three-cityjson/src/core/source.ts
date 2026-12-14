@@ -11,9 +11,11 @@ import { getCentroid } from "./utils";
 import { buildGeometries } from "./geometry/buildGeometries";
 import type { CityJSON } from "./types/CityJSON";
 
-export type MeshRequest = { format: Format; system: CoordinateSystem } & (
-  { text: string } | { url: string }
-);
+export type MeshRequest = {
+  maxLod?: number;
+  format: Format;
+  system: CoordinateSystem;
+} & ({ text: string } | { url: string });
 
 async function* records(body: ReadableStream<Uint8Array>) {
   const reader = body.getReader();
@@ -48,6 +50,7 @@ async function* records(body: ReadableStream<Uint8Array>) {
 export async function readStream(
   body: ReadableStream<Uint8Array>,
   system: CoordinateSystem,
+  maxLod?: number,
 ): Promise<MeshCollection> {
   const meshes: MeshCollection["meshes"] = [];
   let origin: Point3D | undefined;
@@ -62,7 +65,12 @@ export async function readStream(
     const points = vertices.map(decode);
     origin ??= getCentroid(points);
     const projected = projections[system](points, origin);
-    for (const mesh of buildGeometries(CityObjects, projected, [0, 0, 0]))
+    for (const mesh of buildGeometries(
+      CityObjects,
+      projected,
+      [0, 0, 0],
+      maxLod,
+    ))
       meshes.push(mesh);
   }
   return { origin: origin ?? [0, 0, 0], meshes };
@@ -70,13 +78,14 @@ export async function readStream(
 
 export async function loadSource(input: MeshRequest, signal?: AbortSignal) {
   const { format, system } = input;
-  if ("text" in input) return parseMeshes(input.text, format, system);
+  if ("text" in input)
+    return parseMeshes(input.text, format, system, undefined, input.maxLod);
   const response = await fetch(input.url, { signal });
   if (!response.ok)
     throw new Error(`CityJSON request failed: ${response.status}`);
   if (format === "cityjsonseq" && response.body)
-    return readStream(response.body, system);
+    return readStream(response.body, system, input.maxLod);
   const text = await response.text();
   signal?.throwIfAborted();
-  return parseMeshes(text, format, system);
+  return parseMeshes(text, format, system, undefined, input.maxLod);
 }

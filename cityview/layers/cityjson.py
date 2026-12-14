@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from math import isfinite
 from typing import Any, Literal
 
 import traitlets
@@ -13,6 +14,10 @@ class CityJSONLayer(BaseLayer):
     """A CityJSON document or CityJSONSeq text with observable styling."""
 
     type = "CityJSONLayer"
+    bounds = traitlets.Tuple(
+        *(traitlets.Float() for _ in range(4)), default_value=None, allow_none=True
+    )
+    lod_by_distance = traitlets.Dict(default_value={})
     url = traitlets.Unicode(default_value=None, allow_none=True)
     data = traitlets.Union([traitlets.Unicode(), traitlets.Dict()], allow_none=True)
     format = traitlets.Enum(["cityjson", "cityjsonseq"], default_value="cityjson")
@@ -25,6 +30,8 @@ class CityJSONLayer(BaseLayer):
         self,
         id: str | None = None,
         *,
+        bounds: tuple[float, float, float, float] | None = None,
+        lod_by_distance: dict[float, float] | None = None,
         url: str | None = None,
         data: str | dict[str, Any] | None = None,
         format: Literal["cityjson", "cityjsonseq"] = "cityjson",
@@ -34,6 +41,7 @@ class CityJSONLayer(BaseLayer):
         opacity: float = 1.0,
     ) -> None:
         super().__init__(
+            bounds=bounds, lod_by_distance=lod_by_distance or {},
             id=id, url=url, data=data, format=format, visible=visible, opacity=opacity,
             fill_color=fill_color if fill_color is not None else get_fill_color,
         )
@@ -46,6 +54,22 @@ class CityJSONLayer(BaseLayer):
     def get_fill_color(self, value):
         self.fill_color = value
 
+    @traitlets.validate("lod_by_distance")
+    def _check_lods(self, proposal):
+        for distance, lod in proposal["value"].items():
+            if not all(isfinite(v) and v >= 0 for v in (distance, lod)):
+                raise ValueError("Distances and LoDs must be finite and nonnegative")
+        return proposal["value"]
+
+    @traitlets.validate("bounds")
+    def _check_bounds(self, proposal):
+        bounds = proposal["value"]
+        if bounds is not None:
+            west, south, east, north = bounds
+            if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):
+                raise ValueError("Expected (west, south, east, north) in degrees")
+        return bounds
+
     def source(self) -> dict[str, Any]:
         if self.format == "cityjsonseq" and isinstance(self.data, dict):
             raise TypeError("CityJSONSeq data must be text")
@@ -57,6 +81,9 @@ class CityJSONLayer(BaseLayer):
 
     def style(self) -> dict[str, Any]:
         return {
+            **({"bounds": list(self.bounds)} if self.bounds else {}),
+            **({"lodByDistance": sorted(self.lod_by_distance.items())}
+               if self.lod_by_distance else {}),
             "getFillColor": (
                 self.fill_color.serialize()
                 if isinstance(self.fill_color, (CategoricalColor, ContinuousColor))
