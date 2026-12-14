@@ -1,28 +1,33 @@
-[tool.poetry]
+[project]
 name = "cityview"
 version = "0.2.0"
 description = "CityJSON renderer for Jupyter Notebook / JupyterLab"
-authors = ["Kentaro Ozeki <32771324+ozekik@users.noreply.github.com>"]
-homepage = "https://github.com/ozekik/cityview/"
-repository = "https://github.com/ozekik/cityview"
+authors = [{ name = "Kentaro Ozeki", email = "32771324+ozekik@users.noreply.github.com" }]
 license = "MIT"
+license-files = ["LICENSE.txt"]
 readme = "README.md"
-packages = [{ include = "cityview" }]
-include = ["cityview/static/*.js", "cityview/static/*.css"]
+requires-python = ">=3.11,<4"
+dependencies = ["anywidget[dev]>=0.9.13,<0.12"]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-anywidget = {extras = ["dev"], version = ">=0.9.13,<0.12"}
+[project.urls]
+Homepage = "https://github.com/ozekik/cityview/"
+Repository = "https://github.com/ozekik/cityview"
 
-[tool.poetry.group.dev.dependencies]
-ipykernel = "^7.4.0"
-jupyterlab = "^4.6.7"
-
-[tool.poetry.group.test.dependencies]
-pytest = "^9.2.0"
-coverage = {extras = ["toml"], version = "^7.18.0"}
-pytest-cov = "^7.1.0"
+[dependency-groups]
+dev = [
+    { include-group = "test" },
+    "ipykernel>=7.4.0,<8",
+    "jupyterlab>=4.6.7,<5",
+]
+test = [
+    "pytest>=9.2.0,<10",
+    "coverage[toml]>=7.18.0,<8",
+    "pytest-cov>=7.1.0,<8",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
