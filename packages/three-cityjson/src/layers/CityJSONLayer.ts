@@ -1,35 +1,35 @@
 import { BaseLayer } from "./BaseLayer";
 
 export class CityJSONLayer extends BaseLayer {
-  type: string = "CityJSONLayer";
-  format: "cityjson" | "cityjsonseq";
-  data?: string | object;
+  readonly type = "CityJSONLayer";
+  id?: string;
+  getFillColor?: string;
   url?: string;
+  private blob?: { text: string; url: string };
 
-  constructor(data: string | object, format?: "cityjson" | "cityjsonseq") {
+  constructor(
+    public data: string | object | null,
+    public format: "cityjson" | "cityjsonseq" = "cityjson",
+  ) {
     super();
-    this.data = data;
-    this.format = format || "cityjson";
   }
 
+  /** For URL-based clients. Call dispose() when the URL is no longer needed. */
   getUrl(): string {
-    if (this.url) {
-      return this.url;
-    } else if (this.data) {
-      let data;
-      if (typeof this.data !== "string") {
-        data = JSON.stringify(this.data);
-      } else {
-        data = this.data;
-      }
-      let dataUrl = URL.createObjectURL(
-        new Blob([data], { type: "text/plain" }),
-      );
-      if (this.format === "cityjsonseq") {
-        dataUrl += "#format=seq";
-      }
-      return dataUrl;
+    if (this.url) return this.url;
+    if (!this.data) throw new Error("No data or url provided");
+    const text =
+      typeof this.data === "string" ? this.data : JSON.stringify(this.data);
+    if (this.blob?.text !== text) {
+      this.dispose();
+      const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+      this.blob = { text, url };
     }
-    throw new Error("No data or url provided");
+    return this.blob.url + (this.format === "cityjsonseq" ? "#format=seq" : "");
+  }
+
+  dispose() {
+    if (this.blob) URL.revokeObjectURL(this.blob.url);
+    this.blob = undefined;
   }
 }

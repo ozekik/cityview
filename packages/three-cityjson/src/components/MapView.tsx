@@ -1,24 +1,23 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AdaptiveDpr } from "@react-three/drei";
 import type { CityObjectEvent } from "./BatchedCityObject3D";
 import { useThree } from "@react-three/fiber";
 import { DirectionalLight } from "three";
 
-import Map, { NavigationControl } from "react-map-gl/maplibre";
+import Map, { type MapRef, NavigationControl } from "react-map-gl/maplibre";
 import { Canvas, Coordinates } from "react-three-map/maplibre";
 
 import TooltipCityObject3D from "./TooltipCityObject3D";
 
-import { useAtom } from "jotai";
-import { originAtom } from "../store";
+import { useModels } from "./useModels";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { CityJSONLayer } from "../layers/CityJSONLayer";
 import { themes } from "../themes";
 
 function Lighting() {
-  const { camera, scene } = useThree();
+  const { camera } = useThree();
 
   const light = useMemo(() => {
     const light = new DirectionalLight(0xffffff, 0.8);
@@ -27,11 +26,11 @@ function Lighting() {
   }, []);
 
   useEffect(() => {
-    if (!camera || !scene || !light) return;
-    // console.log("camera1", camera);
     camera.add(light);
-    // scene.add(light);
-  }, [camera, scene, light]);
+    return () => {
+      camera.remove(light);
+    };
+  }, [camera, light]);
 
   return null;
 }
@@ -54,7 +53,11 @@ export default function MapView({
   mapStyle?: string;
   onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
 }) {
-  const [origin] = useAtom(originAtom);
+  const { models, origin } = useModels(layers);
+  const [map, setMap] = useState<MapRef | null>(null);
+  useEffect(() => {
+    if (origin) map?.setCenter([origin[1], origin[0]]);
+  }, [map, origin]);
 
   const colors = useMemo(() => {
     const theme = themes[themeName];
@@ -70,16 +73,9 @@ export default function MapView({
       : _mapStyle;
   }, [_mapStyle]);
 
-  // useEffect(() => {
-  //   console.log("origin(App)", origin);
-  // }, [origin]);
-
-  const urls = useMemo(() => {
-    return layers.map((layer) => layer.getUrl());
-  }, [layers]);
-
   return (
     <Map
+      ref={setMap}
       initialViewState={{
         latitude: 0,
         longitude: 0,
@@ -99,21 +95,29 @@ export default function MapView({
     >
       <Canvas latitude={0} longitude={0} flat={true}>
         <AdaptiveDpr pixelated />
-        <Coordinates latitude={origin.lat || 0} longitude={origin.lon || 0}>
-          <ambientLight intensity={2} />
-          {urls.map((url) => {
-            return (
-              <TooltipCityObject3D
-                url={url}
-                colors={colors}
-                onClick={onClick}
-              />
-            );
-          })}
-          {/* <TooltipCityObject3D url={url} colors={colors} onClick={onClick} /> */}
-          <Lighting />
-          {children}
-        </Coordinates>
+        {models.map(({ key, result, layer }) => (
+          <Coordinates
+            key={key}
+            latitude={result.origin[0]}
+            longitude={result.origin[1]}
+          >
+            <ambientLight intensity={2} />
+            <Lighting />
+            <TooltipCityObject3D
+              model={result}
+              colors={colors}
+              fill={layer.getFillColor}
+              onClick={onClick}
+            />
+          </Coordinates>
+        ))}
+        {children && (
+          <Coordinates latitude={origin?.[0] ?? 0} longitude={origin?.[1] ?? 0}>
+            <ambientLight intensity={2} />
+            <Lighting />
+            {children}
+          </Coordinates>
+        )}
       </Canvas>
       <NavigationControl />
     </Map>

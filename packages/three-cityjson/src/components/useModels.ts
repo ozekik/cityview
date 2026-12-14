@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from "react";
+import { CityJSONLoader, type Result } from "../CityJSONLoader";
+import type { CityJSONLayer } from "../layers/CityJSONLayer";
+import { inferFormat } from "../parser/cityjson";
+import type { Point3D } from "../types/CityJSON";
+
+type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & { text?: string };
+
+type Model = {
+  key: number;
+  result: Result;
+  layer: CityJSONLayer;
+  source: Source;
+};
+type Scene = { models: Model[]; origin?: Point3D };
+
+async function load(layer: Source, signal: AbortSignal) {
+  const loader = new CityJSONLoader();
+  if (layer.url) {
+    const response = await fetch(layer.url, { signal });
+    if (!response.ok)
+      throw new Error(`CityJSON request failed: ${response.status}`);
+    const text = await response.text();
+    signal.throwIfAborted();
+    return loader.parse(text, inferFormat(layer.url, layer.format));
+  }
+  if (!layer.text) throw new Error("Missing CityJSON data");
+  return loader.parse(layer.text, layer.format);
+}
+
+function release(model: Model) {
+  for (const geometry of model.result.geometries) geometry.dispose();
+}
+
+export function useModels(layers: CityJSONLayer[]) {
+  const [scene, setScene] = useState<Scene>({ models: [] });
+  const [error, setError] = useState<Error>();
+  const current = useRef<Model[]>([]);
+  const serial = useRef(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const unused = new Set(current.current);
+    const pending = new Set<Model>();
+    const tasks = layers
+      .filter((layer) => layer.url || layer.data)
+      .map(async (layer) => {
+        const { id, data, url, format } = layer;
+        const text = url
+          ? undefined
+          : typeof data === "string"
+            ? data
+            : JSON.stringify(data);
+        const source = { id, text, url, format };
+        for (const model of unused) {
+          const previous = model.source;
+          if (
+            id === previous.id &&
+            text === previous.text &&
+            url === previous.url &&
+            format === previous.format
+          ) {
+            unused.delete(model);
+            return { ...model, layer };
+          }
+        }
+        const result = await load(source, signal);
+        const model = { layer, source, result, key: ++serial.current };
+        if (signal.aborted) release(model);
+        else pending.add(model);
+        return model;
+      });
+
+    // Keep layer order independent of network timing and publish one coherent scene.
+    Promise.all(tasks)
+      .then((models) => {
+        if (signal.aborted) return;
+        pending.clear();
+        unused.forEach(release);
+        current.current = models;
+        const visible = models.filter(
+          (model) => model.result.geometries.length,
+        );
+        setScene((previous) => ({
+          models: visible,
+          origin: previous.origin ?? visible[0]?.result.origin,
+        }));
+      })
+      .catch((reason) => {
+        if (!signal.aborted)
+          setError(
+            reason instanceof Error ? reason : new Error(String(reason)),
+          );
+      });
+    return () => {
+      controller.abort();
+      pending.forEach(release);
+    };
+  }, [layers]);
+
+  useEffect(
+    () => () => {
+      current.current.forEach(release);
+      current.current = [];
+    },
+    [],
+  );
+
+  if (error) throw error;
+  return scene;
+}

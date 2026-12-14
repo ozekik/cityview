@@ -5,8 +5,8 @@ import type { CityObjectEvent } from "./BatchedCityObject3D";
 import { Canvas } from "@react-three/fiber";
 import { DirectionalLight } from "three";
 
-// import { useAtom } from "jotai";
-// import { originAtom } from "../store";
+import { useModels } from "./useModels";
+import { offset } from "../geometry/coordinates";
 
 import { CityJSONLayer } from "../layers/CityJSONLayer";
 import { themes } from "../themes";
@@ -26,13 +26,7 @@ export default function VirtualView({
   onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
   children?: ReactNode;
 }) {
-  // const [origin] = useAtom(originAtom);
-
-  // const { camera } = useThree();
-
-  // useEffect(() => {
-  //   console.log("origin(App)", origin);
-  // }, [origin]);
+  const { models, origin } = useModels(layers);
 
   const colors = useMemo(() => {
     const theme = themes[themeName];
@@ -42,12 +36,7 @@ export default function VirtualView({
     };
   }, [themeName]);
 
-  const background = useMemo(() => {
-    if (_background) {
-      return _background;
-    }
-    return themes[themeName].background;
-  }, [_background, themeName]);
+  const background = _background ?? themes[themeName].background;
 
   const light = useMemo(() => {
     const light = new DirectionalLight(0xffffff, 0.8);
@@ -55,24 +44,10 @@ export default function VirtualView({
     return light;
   }, []);
 
-  const urls = useMemo(() => {
-    return layers.map((layer) => layer.getUrl());
-  }, [layers]);
-
   return (
-    <div
-      style={{
-        background: background,
-        // border: "1px solid #eee",
-        // width: "600px",
-        // height: "400px",
-        width: "100%",
-        height: "100%",
-      }}
-    >
+    <div style={{ background, width: "100%", height: "100%" }}>
       <Canvas
         camera={{
-          // fov: 70,
           position: [0, 1000, 1000],
           near: 0.1,
           far: 1000 * 40,
@@ -86,34 +61,19 @@ export default function VirtualView({
         <AdaptiveDpr pixelated />
         <Controls />
         <ambientLight intensity={2} />
-        {urls.map((url) => {
-          return (
-            <TooltipCityObject3D url={url} colors={colors} onClick={onClick} />
-          );
-        })}
+        {origin &&
+          models.map(({ key, result, layer }) => (
+            <group key={key} position={offset(result.origin, origin)}>
+              <TooltipCityObject3D
+                model={result}
+                colors={colors}
+                fill={layer.getFillColor}
+                onClick={onClick}
+              />
+            </group>
+          ))}
         {children}
       </Canvas>
-      {/* <div
-        className="nav"
-        style={{
-          position: "fixed",
-          top: 0,
-          right: 0,
-          padding: "10px",
-          border: "1px solid #eee",
-        }}
-      >
-        <div
-          style={{
-            width: "40px",
-            height: "40px",
-            // border: "1px solid #aaa",
-            background: "#fff",
-            borderRadius: "4px",
-            boxShadow: "0 0 0 2px rgba(0,0,0,.1)",
-          }}
-        ></div>
-      </div> */}
     </div>
   );
 }
