@@ -6,6 +6,7 @@ import root from "react-shadow";
 import {
   CityJSONLayer,
   type CityObjectEvent,
+  type LayerStatus,
   MapView,
   VirtualView,
 } from "three-cityjson";
@@ -45,6 +46,7 @@ export function WidgetView() {
   const [mapStyle] = useModelState<string>("map_style");
 
   const [_layers] = useModelState<SerializedLayer[]>("_layers");
+  const [, setStatus] = useModelState<LayerStatus>("layer_status");
   const [, setClick] = useModelState<Record<string, unknown> | null>("click");
 
   const layers = useMemo(() => _layers.map(deserializeLayer), [_layers]);
@@ -72,6 +74,7 @@ export function WidgetView() {
       {mode === "map" ? (
         <MapView
           layers={layers}
+          onStatus={setStatus}
           theme={theme}
           mapStyle={mapStyle}
           onClick={handleObjectClick}
@@ -79,6 +82,7 @@ export function WidgetView() {
       ) : (
         <VirtualView
           layers={layers}
+          onStatus={setStatus}
           theme={theme}
           onClick={handleObjectClick}
         />

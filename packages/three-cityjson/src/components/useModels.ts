@@ -6,12 +6,17 @@ import type { Point3D } from "../types/CityJSON";
 
 type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & { text?: string };
 
-type Model = {
+export type Model = {
   key: number;
   result: Result;
   layer: CityJSONLayer;
   source: Source;
 };
+export type LayerStatus = Record<
+  string,
+  | { status: "loading" | "ready" | "empty" }
+  | { status: "error"; message: string }
+>;
 type Scene = { models: Model[]; origin?: Point3D };
 
 async function load(layer: Source, signal: AbortSignal) {
@@ -32,9 +37,12 @@ function release(model: Model) {
   for (const geometry of model.result.geometries) geometry.dispose();
 }
 
-export function useModels(layers: CityJSONLayer[]) {
+export function useModels(
+  layers: CityJSONLayer[],
+  onStatus?: (status: LayerStatus) => void,
+) {
   const [scene, setScene] = useState<Scene>({ models: [] });
-  const [error, setError] = useState<Error>();
+
   const current = useRef<Model[]>([]);
   const serial = useRef(0);
 
@@ -43,61 +51,72 @@ export function useModels(layers: CityJSONLayer[]) {
     const { signal } = controller;
     const unused = new Set(current.current);
     const pending = new Set<Model>();
-    const tasks = layers
-      .filter((layer) => layer.url || layer.data)
-      .map(async (layer) => {
-        const { id, data, url, format } = layer;
-        const text = url
-          ? undefined
-          : typeof data === "string"
-            ? data
-            : JSON.stringify(data);
-        const source = { id, text, url, format };
-        for (const model of unused) {
-          const previous = model.source;
-          if (
-            id === previous.id &&
-            text === previous.text &&
-            url === previous.url &&
-            format === previous.format
-          ) {
-            unused.delete(model);
-            return { ...model, layer };
-          }
+    const ids = layers.map((layer, i) => layer.id ?? String(i));
+    const status: LayerStatus = Object.fromEntries(
+      ids.map((id) => [id, { status: "loading" }]),
+    );
+    onStatus?.({ ...status });
+    const tasks = layers.map(async (layer) => {
+      if (!layer.url && !layer.data) return undefined;
+      const { id, data, url, format } = layer;
+      const text = url
+        ? undefined
+        : typeof data === "string"
+          ? data
+          : JSON.stringify(data);
+      const source = { id, text, url, format };
+      for (const model of unused) {
+        const previous = model.source;
+        if (
+          id === previous.id &&
+          text === previous.text &&
+          url === previous.url &&
+          format === previous.format
+        ) {
+          unused.delete(model);
+          return { ...model, layer };
         }
-        const result = await load(source, signal);
-        const model = { layer, source, result, key: ++serial.current };
-        if (signal.aborted) release(model);
-        else pending.add(model);
-        return model;
-      });
+      }
+      const result = await load(source, signal);
+      const model = { layer, source, result, key: ++serial.current };
+      if (signal.aborted) release(model);
+      else pending.add(model);
+      return model;
+    });
 
     // Keep layer order independent of network timing and publish one coherent scene.
-    Promise.all(tasks)
-      .then((models) => {
-        if (signal.aborted) return;
-        pending.clear();
-        unused.forEach(release);
-        current.current = models;
-        const visible = models.filter(
-          (model) => model.result.geometries.length,
-        );
-        setScene((previous) => ({
-          models: visible,
-          origin: previous.origin ?? visible[0]?.result.origin,
-        }));
-      })
-      .catch((reason) => {
-        if (!signal.aborted)
-          setError(
-            reason instanceof Error ? reason : new Error(String(reason)),
-          );
+    Promise.allSettled(tasks).then((results) => {
+      if (signal.aborted) return;
+      const models: Model[] = [];
+      results.forEach((result, index) => {
+        const id = ids[index];
+        if (result.status === "rejected") {
+          status[id] = {
+            status: "error",
+            message: String(result.reason?.message ?? result.reason),
+          };
+        } else {
+          if (result.value) models.push(result.value);
+          status[id] = {
+            status: result.value?.result.geometries.length ? "ready" : "empty",
+          };
+        }
       });
+      pending.clear();
+      unused.forEach(release);
+      current.current = models;
+      const visible = models.filter((model) => model.result.geometries.length);
+      setScene((previous) => ({
+        models: visible,
+        origin: previous.origin ?? visible[0]?.result.origin,
+      }));
+      onStatus?.({ ...status });
+    });
     return () => {
       controller.abort();
       pending.forEach(release);
     };
-  }, [layers]);
+  }, [layers, onStatus]);
 
   useEffect(
     () => () => {
@@ -107,6 +126,5 @@ export function useModels(layers: CityJSONLayer[]) {
     [],
   );
 
-  if (error) throw error;
   return scene;
 }
