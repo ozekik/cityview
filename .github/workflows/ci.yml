@@ -55,3 +55,7 @@ jobs:
 
       - name: Run Python tests
         run: uv run --no-sync pytest
+
+      - name: Verify widget, npm package and Python distributions
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: bash scripts/check-distributions.sh
