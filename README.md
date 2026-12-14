@@ -74,6 +74,39 @@ view
 
 ![VirtualView](./assets/mapview-dark-sshot_01.png)
 
+### Layer updates and colors
+
+Pass layers at construction or assign `view.layers` and call `view.update()`.
+The first nonempty layer sets the initial center. Updating or reordering layers
+keeps the camera in place. Give layers distinct, stable IDs to preserve selection
+when layers have identical content.
+
+```python
+layer = cv.CityJSONLayer(
+    "buildings", data=data, format="cityjsonseq", get_fill_color="#336699"
+)
+view = cv.MapView(layers=[layer])
+layer.get_fill_color = "attributes.color"
+view.update()
+```
+
+The widget payload contains `type` (CityJSONLayer), `id`, `format`, `data`,
+and `getFillColor`. A null data value skips the layer. CityJSON accepts text or
+a dictionary. CityJSONSeq accepts text with a header. Fill colors accept hex
+colors, named colors, or an attribute lookup such as `attributes.color`.
+Simple `item => item.color` lookups are supported without executing JavaScript.
+Missing or invalid colors fall back to the theme.
+
+Vertices default to latitude, longitude, height. The loader applies the document
+or sequence header's scale and translation before projection. EPSG 4326, 4979,
+4612, 6667 and 6668 use latitude first. OGC CRS84 and CRS84h use longitude
+first. Reproject unsupported coordinate systems before loading.
+Use `map_style` for a custom style URL. The legacy `api_keys` and custom
+`map_provider` options are deprecated.
+
+TypeScript clients using `CityJSONLayer.getUrl()` should call `layer.dispose()`
+when finished with the generated URL. The views parse in-memory data directly.
+
 ### Handling click events
 
 ```python
