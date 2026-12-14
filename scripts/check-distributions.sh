@@ -14,15 +14,19 @@ cd "$work"
 echo '{"private":true,"type":"module"}' > package.json
 npm install --ignore-scripts --no-audit --no-fund ./three-cityjson-*.tgz
 node --input-type=module <<'JS'
+import { parseMeshes } from "three-cityjson/core";
 import { CityJSONLoader } from "three-cityjson";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 require.resolve("three-cityjson/style.css");
+for (const parse of [parseMeshes, require("three-cityjson/core").parseMeshes]) {
+  parse('{"vertices":[],"CityObjects":{}}', "cityjson");
+}
 for (const Loader of [CityJSONLoader, require("three-cityjson").CityJSONLoader]) {
   new Loader().parse('{"vertices":[],"CityObjects":{}}');
 }
 JS
-echo 'import { CityJSONLoader } from "three-cityjson"; new CityJSONLoader().parse("{}");' > consumer.ts
+echo 'import { parseMeshes } from "three-cityjson/core"; parseMeshes("{}", "cityjson"); import { CityJSONLoader } from "three-cityjson"; new CityJSONLoader().parse("{}");' > consumer.ts
 "$root/node_modules/.bin/tsc" --strict --module esnext --moduleResolution bundler --noEmit --skipLibCheck consumer.ts
 
 uv venv

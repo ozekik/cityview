@@ -3,13 +3,14 @@ import { readDocument, type Format } from "./parser/cityjson";
 import type { Point3D } from "./types/CityJSON";
 import { getCentroid } from "./utils";
 
-export type { Point3D, MeshData, Format };
-export type MeshCollection = { origin: Point3D; meshes: MeshData[] };
 import {
   projections,
   type Project,
   type CoordinateSystem,
 } from "./coordinates";
+
+export type { Point3D, MeshData, Format };
+export type MeshCollection = { origin: Point3D; meshes: MeshData[] };
 export * from "./coordinates";
 
 export function parseMeshes(

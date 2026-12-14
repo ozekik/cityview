@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.core.config.ts",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },
@@ -28,7 +28,12 @@
       "require": "./dist/three-cityjson.umd.cjs",
       "import": "./dist/three-cityjson.js"
     },
-    "./style.css": "./dist/three-cityjson.css"
+    "./style.css": "./dist/three-cityjson.css",
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core.js",
+      "require": "./dist/core.cjs"
+    }
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
