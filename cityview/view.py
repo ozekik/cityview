@@ -22,6 +22,7 @@ class BaseView(anywidget.AnyWidget):
     width = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     height = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     data = traitlets.Unicode().tag(sync=True)
+    coordinate_system = traitlets.Enum(["geographic", "local"], default_value="geographic").tag(sync=True)
     layer_status = traitlets.Dict().tag(sync=True)
     click = traitlets.Dict(allow_none=True).tag(sync=True)
     layers = traitlets.List()
@@ -84,9 +85,11 @@ class VirtualView(BaseView):
         *,
         layers: Iterable[BaseLayer] = (),
         theme: Theme = "light",
+        coordinate_system: Literal["geographic", "local"] = "geographic",
         width: int | str = "100%",
         height: int | str = 500,
     ) -> None:
+        self.coordinate_system = coordinate_system
         super().__init__(
             mode="virtual", layers=layers, theme=theme, width=width, height=height
         )

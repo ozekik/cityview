@@ -1,4 +1,4 @@
-import { coordsToVector3 } from "react-three-map/maplibre";
+import { projections, type CoordinateSystem } from "./core";
 
 import { BufferGeometry, FileLoader, Loader } from "three";
 import { inferFormat, type Format } from "./core/parser/cityjson";
@@ -13,6 +13,7 @@ export type Result = {
 };
 
 class CityJSONLoader extends Loader<Result> {
+  coordinateSystem: CoordinateSystem = "geographic";
   format: Format = "cityjson";
 
   load(
@@ -49,14 +50,18 @@ class CityJSONLoader extends Loader<Result> {
   }
 
   transform(vertices: Point3D[], origin: Point3D): Point3D[] {
-    const center = { latitude: origin[0], longitude: origin[1], altitude: 0 };
-    return vertices.map(([latitude, longitude, altitude]) =>
-      coordsToVector3({ latitude, longitude, altitude }, center),
-    );
+    return projections[this.coordinateSystem](vertices, origin);
   }
 
   parse(text: string, format = this.format): Result {
-    return toThree(parseMeshes(text, format, this.transform.bind(this)));
+    return toThree(
+      parseMeshes(
+        text,
+        format,
+        this.coordinateSystem,
+        this.transform.bind(this),
+      ),
+    );
   }
 }
 

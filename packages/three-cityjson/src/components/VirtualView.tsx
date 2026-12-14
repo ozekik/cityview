@@ -6,7 +6,7 @@ import { Canvas } from "@react-three/fiber";
 import { DirectionalLight } from "three";
 
 import { useModels, type LayerStatus } from "./useModels";
-import { offset } from "../geometry/coordinates";
+import { offset, type CoordinateSystem } from "../core/coordinates";
 
 import { CityJSONLayer } from "../layers/CityJSONLayer";
 import { themes } from "../themes";
@@ -15,6 +15,7 @@ import TooltipCityObject3D from "./TooltipCityObject3D";
 
 export default function VirtualView({
   layers,
+  coordinateSystem = "geographic",
   onStatus,
   theme: themeName = "light",
   background: _background,
@@ -22,13 +23,14 @@ export default function VirtualView({
   children,
 }: {
   layers: CityJSONLayer[];
+  coordinateSystem?: CoordinateSystem;
   onStatus?: (status: LayerStatus) => void;
   theme: "light" | "dark";
   background?: string;
   onClick?: (ev: CityObjectEvent<MouseEvent>) => void;
   children?: ReactNode;
 }) {
-  const { models, origin } = useModels(layers, onStatus);
+  const { models, origin } = useModels(layers, onStatus, coordinateSystem);
 
   const colors = useMemo(() => {
     const theme = themes[themeName];
@@ -65,7 +67,10 @@ export default function VirtualView({
         <ambientLight intensity={2} />
         {origin &&
           models.map(({ key, result, layer }) => (
-            <group key={key} position={offset(result.origin, origin)}>
+            <group
+              key={key}
+              position={offset(result.origin, origin, coordinateSystem)}
+            >
               <TooltipCityObject3D
                 model={result}
                 colors={colors}

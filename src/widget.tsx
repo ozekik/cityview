@@ -39,6 +39,7 @@ export function deserializeLayer({
 export function WidgetView() {
   const [mode] = useModelState<string>("mode");
 
+  const [system] = useModelState<"geographic" | "local">("coordinate_system");
   const [width] = useModelState<number | string>("width");
   const [height] = useModelState<number | string>("height");
 
@@ -81,6 +82,7 @@ export function WidgetView() {
         />
       ) : (
         <VirtualView
+          coordinateSystem={system}
           layers={layers}
           onStatus={setStatus}
           theme={theme}

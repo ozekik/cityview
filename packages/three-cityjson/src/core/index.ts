@@ -5,14 +5,20 @@ import { getCentroid } from "./utils";
 
 export type { Point3D, MeshData, Format };
 export type MeshCollection = { origin: Point3D; meshes: MeshData[] };
-export type Project = (vertices: Point3D[], origin: Point3D) => Point3D[];
+import {
+  projections,
+  type Project,
+  type CoordinateSystem,
+} from "./coordinates";
+export * from "./coordinates";
 
 export function parseMeshes(
   text: string,
   format: Format,
-  project: Project,
+  system: CoordinateSystem = "geographic",
+  project: Project = projections[system],
 ): MeshCollection {
-  const { decode, features } = readDocument(text, format);
+  const { decode, features } = readDocument(text, format, system);
   // Decoding is affine, so we can transform the centroid once per feature.
   const origin: Point3D = [0, 0, 0];
   let count = 0;

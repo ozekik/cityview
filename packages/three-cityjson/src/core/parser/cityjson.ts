@@ -1,3 +1,4 @@
+import type { CoordinateSystem } from "../coordinates";
 import type { CityJSON } from "../types/CityJSON";
 import { readSequence } from "./cityjsonseq";
 import { decoder, type Header } from "./transform";
@@ -10,8 +11,12 @@ export function inferFormat(url: string, fallback: Format): Format {
     : fallback;
 }
 
-export function readDocument(text: string, format: Format) {
-  if (format === "cityjsonseq") return readSequence(text);
+export function readDocument(
+  text: string,
+  format: Format,
+  system: CoordinateSystem,
+) {
+  if (format === "cityjsonseq") return readSequence(text, system);
   const document: CityJSON & Header = JSON.parse(text);
-  return { decode: decoder(document), features: () => [document] };
+  return { decode: decoder(document, system), features: () => [document] };
 }
