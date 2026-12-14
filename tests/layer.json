@@ -1,0 +1,7 @@
+{
+  "type": "CityJSONLayer",
+  "id": "terrain",
+  "format": "cityjson",
+  "data": {"vertices": [], "CityObjects": {}},
+  "getFillColor": "#336699"
+}

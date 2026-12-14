@@ -1,25 +1,41 @@
 import { createRender, useModelState } from "@anywidget/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import root from "react-shadow";
 
-import { CityJSONLayer, type CityObjectEvent, MapView, VirtualView } from "three-cityjson";
+import {
+  CityJSONLayer,
+  type CityObjectEvent,
+  MapView,
+  VirtualView,
+} from "three-cityjson";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-type SerializedLayer = {
-  data: string | object;
+export type SerializedLayer = {
+  id?: string | null;
+  data: string | object | null;
   format?: "cityjson" | "cityjsonseq" | null;
   type?: string;
   getFillColor?: string | null;
 };
 
-export function deserializeLayer({ data, format }: SerializedLayer) {
-  return new CityJSONLayer(data, format ?? undefined);
+export function deserializeLayer({
+  id,
+  type,
+  data,
+  format,
+  getFillColor,
+}: SerializedLayer) {
+  if (type && type !== "CityJSONLayer")
+    throw new Error(`Unsupported layer: ${type}`);
+  const layer = new CityJSONLayer(data, format ?? undefined);
+  layer.id = id ?? undefined;
+  layer.getFillColor = getFillColor ?? undefined;
+  return layer;
 }
 
 export function WidgetView() {
-  // const [initialViewState] = useModelState<any>("_initial_view_state");
   const [mode] = useModelState<string>("mode");
 
   const [width] = useModelState<number | string>("width");
@@ -28,26 +44,23 @@ export function WidgetView() {
   const [theme] = useModelState<"light" | "dark">("theme");
   const [mapStyle] = useModelState<string>("map_style");
 
-  // const [data] = useModelState<string>("data");
   const [_layers] = useModelState<SerializedLayer[]>("_layers");
   const [, setClick] = useModelState<Record<string, unknown> | null>("click");
 
-  const [layers, updateLayers] = useState<CityJSONLayer[]>([]);
+  const layers = useMemo(() => _layers.map(deserializeLayer), [_layers]);
 
-  useEffect(() => {
-    const deserializedLayers = _layers.map((layer) => deserializeLayer(layer));
-    updateLayers(deserializedLayers);
-  }, [_layers]);
-
-  const handleObjectClick = useCallback((ev: CityObjectEvent<MouseEvent>) => {
-    const geometryId = ev.geometryId ?? ev.batchId;
-    if (geometryId === undefined) return;
-    const value = ev.geometries[geometryId]?.userData;
-    if (!value?.selected) return;
-    const cityObject = { ...value };
-    delete cityObject.selected;
-    setClick(cityObject);
-  }, [setClick]);
+  const handleObjectClick = useCallback(
+    (ev: CityObjectEvent<MouseEvent>) => {
+      const geometryId = ev.geometryId ?? ev.batchId;
+      if (geometryId === undefined) return;
+      const value = ev.geometries[geometryId]?.userData;
+      if (!value?.selected) return;
+      const cityObject = { ...value };
+      delete cityObject.selected;
+      setClick(cityObject);
+    },
+    [setClick],
+  );
 
   return (
     <root.div
