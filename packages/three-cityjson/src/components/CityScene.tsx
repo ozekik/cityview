@@ -69,6 +69,8 @@ export default function CityScene({
           const object = (
             <TooltipCityObject3D
               model={result}
+              visible={layer.visible}
+              opacity={layer.opacity}
               colors={colors}
               fill={layer.getFillColor}
               selected={selectedByLayer.get(layerId)}

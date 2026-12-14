@@ -16,6 +16,8 @@ export default function BatchedCityObject3D({
   model,
   colors,
   fill,
+  opacity,
+  visible = true,
   selected,
   onClick,
   onPointerMove,
@@ -23,13 +25,15 @@ export default function BatchedCityObject3D({
 }: {
   model: Result;
   fill?: string;
+  opacity?: number;
+  visible?: boolean;
   selected?: ReadonlySet<string>;
   colors: Colors;
   onClick?: CityObjectHandler<MouseEvent>;
   onPointerMove?: CityObjectHandler<PointerEvent>;
   onPointerOut?: CityObjectHandler<PointerEvent>;
 }) {
-  const mesh = useBatch(model, colors, fill, selected);
+  const mesh = useBatch(model, colors, fill, selected, opacity);
   if (!mesh) return null;
   const { geometries } = model;
   const extend = <T,>(ev: ThreeEvent<T>): CityObjectEvent<T> => ({
@@ -40,6 +44,7 @@ export default function BatchedCityObject3D({
   });
 
   const handleClick = (ev: ThreeEvent<MouseEvent>) => {
+    if (!visible) return;
     const event = extend(ev);
     if (event.geometryId === undefined || ev.batchId === undefined) return;
     const geometry = geometries[event.geometryId];
@@ -51,6 +56,7 @@ export default function BatchedCityObject3D({
   return (
     <primitive
       object={mesh}
+      visible={visible}
       onClick={handleClick}
       onPointerMove={
         onPointerMove &&

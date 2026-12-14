@@ -26,6 +26,7 @@ export function useBatch(
   colors: Colors,
   fill?: string,
   selected?: ReadonlySet<string>,
+  opacity = 1,
 ) {
   const [active, setActive] = useState<{ model: Result; mesh: BatchedMesh }>();
   const batch = active?.model === model ? active.mesh : undefined;
@@ -61,5 +62,13 @@ export function useBatch(
     });
   }, [batch, colors, fill, model, selected]);
 
+  useLayoutEffect(() => {
+    if (!batch) return;
+    const material = batch.material as MeshLambertMaterial;
+    material.opacity = opacity;
+    material.transparent = opacity < 1;
+    material.depthWrite = opacity === 1;
+    material.needsUpdate = true;
+  }, [batch, opacity]);
   return batch;
 }

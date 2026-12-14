@@ -19,6 +19,8 @@ export type SerializedLayer = {
   data: string | object | null;
   format?: "cityjson" | "cityjsonseq" | null;
   type?: string;
+  visible?: boolean;
+  opacity?: number;
   getFillColor?: string | null;
 };
 
@@ -28,13 +30,29 @@ export function deserializeLayer({
   data,
   format,
   getFillColor,
+  visible,
+  opacity,
 }: SerializedLayer) {
   if (type && type !== "CityJSONLayer")
     throw new Error(`Unsupported layer: ${type}`);
   const layer = new CityJSONLayer(data, format ?? undefined);
+  layer.visible = visible ?? true;
+  layer.opacity = opacity ?? 1;
   layer.id = id ?? undefined;
   layer.getFillColor = getFillColor ?? undefined;
   return layer;
+}
+
+type LayerDescriptor =
+  SerializedLayer | { id: string; slot: number; type: string };
+export function readLayer(
+  item: LayerDescriptor,
+  get: (key: string) => unknown,
+) {
+  if (!("slot" in item)) return deserializeLayer(item);
+  const source = get(`_source_${item.slot}`) as SerializedLayer;
+  const style = get(`_style_${item.slot}`) as Partial<SerializedLayer>;
+  return deserializeLayer({ ...item, ...source, ...style });
 }
 
 export function WidgetView() {
@@ -50,11 +68,15 @@ export function WidgetView() {
   const [theme] = useModelState<"light" | "dark">("theme");
   const [mapStyle] = useModelState<string>("map_style");
 
-  const [_layers] = useModelState<SerializedLayer[]>("_layers");
+  const [revision] = useModelState<number>("_revision");
+  const [_layers] = useModelState<LayerDescriptor[]>("_layers");
   const [, setStatus] = useModelState<LayerStatus>("layer_status");
   const [, setClick] = useModelState<Record<string, unknown> | null>("click");
 
-  const layers = useMemo(() => _layers.map(deserializeLayer), [_layers]);
+  const layers = useMemo(
+    () => _layers.map((item) => readLayer(item, (key) => model.get(key))),
+    [_layers, revision, model],
+  );
 
   const handleObjectClick = useCallback(
     (ev: CityObjectEvent<MouseEvent>) => {
