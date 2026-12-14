@@ -1,7 +1,9 @@
+import type { FillColor } from "../layers/styles";
 import type { ThreeEvent } from "@react-three/fiber";
 import { type BufferGeometry } from "three";
 import type { Result } from "../CityJSONLoader";
-import { useBatch, type Colors } from "./useBatch";
+import type { Colors } from "../layers/styles";
+import { useBatch } from "./useBatch";
 
 export type CityObjectEvent<TEvent> = ThreeEvent<TEvent> & {
   geometries: BufferGeometry[];
@@ -24,7 +26,7 @@ export default function BatchedCityObject3D({
   onPointerOut,
 }: {
   model: Result;
-  fill?: string;
+  fill?: FillColor;
   opacity?: number;
   visible?: boolean;
   selected?: ReadonlySet<string>;

@@ -129,7 +129,7 @@ it("revokes only owned URLs and never includes the format fragment", () => {
 });
 
 it("uses literal and attribute colors without executing expressions", async () => {
-  const { objectColor } = await import("../src/components/useBatch");
+  const { objectColor } = await import("../src/layers/styles");
   const data = { attributes: { color: "#336699" } };
   const palette = { default: "#000000", select: "#ffffff" };
   for (const fill of ["#336699", "attributes.color", "item => item.color"]) {
@@ -226,4 +226,36 @@ it("fits visible objects across map anchors and respects focus", async () => {
   east.visible = false;
   expect(bounds(models, origin!, "geographic")!.max.x).toBeLessThan(100);
   view.unmount();
+});
+
+it("maps categories and clamps continuous palettes in sRGB", async () => {
+  const { objectColor } = await import("../src/layers/styles");
+  const colors = { default: "red", select: "yellow" };
+  const scale = {
+    type: "continuous" as const,
+    domain: [0, 10] as [number, number],
+    field: "height",
+    palette: ["#000000", "#ffffff"],
+  };
+  const color = (height: unknown) =>
+    objectColor({ attributes: { height } }, colors, scale).getHexString();
+  expect([color(-1), color(5), color(15), color(null)]).toEqual([
+    "000000",
+    "808080",
+    "ffffff",
+    "ff0000",
+  ]);
+  expect(
+    objectColor({ attributes: { usage: "住宅" } }, colors, {
+      type: "categorical",
+      field: "usage",
+      colors: { 住宅: "green" },
+    }).getHexString(),
+  ).toBe("008000");
+  expect(
+    objectColor({ attributes: { height: 10 } }, colors, {
+      ...scale,
+      palette: "viridis",
+    }).getHexString(),
+  ).toBe("fde725");
 });

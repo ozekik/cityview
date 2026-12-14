@@ -1,3 +1,4 @@
+import type { FillColor } from "../layers/styles";
 import type { Result } from "../CityJSONLoader";
 import { useCallback, useState } from "react";
 
@@ -13,7 +14,7 @@ export default function TooltipCityObject3D({
   ...props
 }: {
   model: Result;
-  fill?: string;
+  fill?: FillColor;
   opacity?: number;
   visible?: boolean;
   selected?: ReadonlySet<string>;

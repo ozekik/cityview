@@ -7,6 +7,7 @@ import {
   CityJSONLayer,
   type CityObjectEvent,
   type LayerStatus,
+  type FillColor,
   type Navigation,
   type MapViewState,
   type VirtualViewState,
@@ -24,7 +25,7 @@ export type SerializedLayer = {
   type?: string;
   visible?: boolean;
   opacity?: number;
-  getFillColor?: string | null;
+  getFillColor?: FillColor | null;
 };
 
 export function deserializeLayer({

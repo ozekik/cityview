@@ -41,3 +41,15 @@ def test_shared_layer_payload():
     assert layer.serialize() == expected
     with pytest.raises(TypeError):
         CityJSONLayer(data={}, format="cityjsonseq").serialize()
+
+
+def test_color_scales_serialize_on_style_updates():
+    import cityview as cv
+
+    layer = CityJSONLayer(fill_color=cv.CategoricalColor("usage", {"住宅": "red"}))
+    view = cv.VirtualView(layers=[layer])
+    assert view._style_0["getFillColor"]["colors"] == {"住宅": "red"}
+    layer.fill_color = cv.ContinuousColor("height", (0, 10))
+    assert view._style_0["getFillColor"]["domain"] == [0, 10]
+    with pytest.raises(ValueError):
+        cv.ContinuousColor("height", (1, 1))

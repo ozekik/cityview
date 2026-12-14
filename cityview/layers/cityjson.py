@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 import traitlets
 
+from ..styles import FillColor, CategoricalColor, ContinuousColor
 from .base import BaseLayer
 
 
@@ -14,7 +15,10 @@ class CityJSONLayer(BaseLayer):
     type = "CityJSONLayer"
     data = traitlets.Union([traitlets.Unicode(), traitlets.Dict()], allow_none=True)
     format = traitlets.Enum(["cityjson", "cityjsonseq"], default_value="cityjson")
-    fill_color = traitlets.Unicode(default_value=None, allow_none=True)
+    fill_color = traitlets.Union(
+        [traitlets.Unicode(), traitlets.Instance(CategoricalColor), traitlets.Instance(ContinuousColor)],
+        default_value=None, allow_none=True,
+    )
 
     def __init__(
         self,
@@ -22,8 +26,8 @@ class CityJSONLayer(BaseLayer):
         *,
         data: str | dict[str, Any] | None = None,
         format: Literal["cityjson", "cityjsonseq"] = "cityjson",
-        get_fill_color: str | None = None,
-        fill_color: str | None = None,
+        get_fill_color: FillColor | None = None,
+        fill_color: FillColor | None = None,
         visible: bool = True,
         opacity: float = 1.0,
     ) -> None:
@@ -47,7 +51,11 @@ class CityJSONLayer(BaseLayer):
 
     def style(self) -> dict[str, Any]:
         return {
-            "getFillColor": self.fill_color,
+            "getFillColor": (
+                self.fill_color.serialize()
+                if isinstance(self.fill_color, (CategoricalColor, ContinuousColor))
+                else self.fill_color
+            ),
             "visible": self.visible,
             "opacity": self.opacity,
         }

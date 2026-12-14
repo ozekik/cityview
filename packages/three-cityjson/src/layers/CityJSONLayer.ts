@@ -1,3 +1,4 @@
+import type { FillColor } from "../layers/styles";
 import { BaseLayer } from "./BaseLayer";
 
 export class CityJSONLayer extends BaseLayer {
@@ -5,7 +6,7 @@ export class CityJSONLayer extends BaseLayer {
   id?: string;
   visible = true;
   opacity = 1;
-  getFillColor?: string;
+  getFillColor?: FillColor;
   url?: string;
   private blob?: { text: string; url: string };
 
