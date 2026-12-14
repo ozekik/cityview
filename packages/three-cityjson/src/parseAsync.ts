@@ -1,13 +1,13 @@
 import MeshWorker from "./core/mesh.worker?worker&inline";
-import { parseMeshes, type MeshCollection } from "./core";
-import type { Request } from "./core/mesh.worker";
+import type { MeshCollection } from "./core";
+import { loadSource, type MeshRequest } from "./core/source";
 
 export async function parseAsync(
-  input: Request,
+  input: MeshRequest,
   signal: AbortSignal,
 ): Promise<MeshCollection> {
   signal.throwIfAborted();
-  const fallback = () => parseMeshes(input.text, input.format, input.system);
+  const fallback = () => loadSource(input, signal);
   if (typeof Worker === "undefined") return fallback();
   let worker: Worker;
   try {

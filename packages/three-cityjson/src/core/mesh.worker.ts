@@ -1,14 +1,7 @@
-import { parseMeshes, type Format, type CoordinateSystem } from "./index";
-
-export type Request = {
-  text: string;
-  format: Format;
-  system: CoordinateSystem;
-};
-
-self.onmessage = ({ data }: MessageEvent<Request>) => {
+import { loadSource, type MeshRequest } from "./source";
+self.onmessage = async ({ data }: MessageEvent<MeshRequest>) => {
   try {
-    const result = parseMeshes(data.text, data.format, data.system);
+    const result = await loadSource(data);
     const transfer = result.meshes.flatMap((m) => [
       m.positions.buffer,
       m.normals.buffer,

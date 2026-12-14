@@ -45,7 +45,7 @@ class LayerSync:
             return
         with self.view.hold_sync():
             slot = self.slots[layer]
-            if name in ("format", "data"):
+            if name in ("format", "data", "url"):
                 setattr(self.view, f"_source_{slot}", layer.source())
             else:
                 setattr(self.view, f"_style_{slot}", layer.style())
