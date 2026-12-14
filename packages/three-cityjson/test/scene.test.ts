@@ -83,16 +83,20 @@ it("rebuilds same-sized batches and retains selection through theme changes", ()
   const loader = new CityJSONLoader();
   const model = loader.parse(text(139));
   const colors = { default: "#ff0000", select: "#00ff00" };
-  const hook = renderHook(({ data, palette }) => useBatch(data, palette), {
-    initialProps: { data: model, palette: colors },
-    wrapper: StrictMode,
-  });
+  let selected = new Set<string>();
+  const hook = renderHook(
+    ({ data, palette }) => useBatch(data, palette, undefined, selected),
+    {
+      initialProps: { data: model, palette: colors },
+      wrapper: StrictMode,
+    },
+  );
   const mesh = hook.result.current!;
   const dispose = vi.spyOn(mesh, "dispose");
   const color = new Color();
   mesh.getColorAt(0, color);
   expect(color.getHexString()).toBe("ff0000");
-  model.geometries[0].userData.selected = true;
+  selected = new Set(["building"]);
   hook.rerender({ data: model, palette: { ...colors, select: "#0000ff" } });
   expect(hook.result.current).toBe(mesh);
   mesh.getColorAt(0, color);
@@ -101,6 +105,9 @@ it("rebuilds same-sized batches and retains selection through theme changes", ()
   expect(dispose).toHaveBeenCalledTimes(1);
   const replacement = hook.result.current!;
   expect(replacement).not.toBe(mesh);
+  replacement.getColorAt(0, color);
+  expect(color.getHexString()).toBe("00ff00");
+  expect(model.geometries[0].userData).not.toHaveProperty("selected");
   const cleanup = vi.spyOn(replacement.geometry, "dispose");
   hook.unmount();
   expect(cleanup).toHaveBeenCalledTimes(1);
@@ -190,4 +197,12 @@ it("isolates malformed layers and recovers when corrected", async () => {
     broken: { status: "ready" },
   });
   view.unmount();
+});
+
+it("toggles independent references for duplicate object IDs", async () => {
+  const { toggleSelection } = await import("../src/components/selection");
+  const a = { layerId: "a", objectId: "house" },
+    b = { ...a, layerId: "b" };
+  expect(toggleSelection([a], b)).toEqual([a, b]);
+  expect(toggleSelection([a, b], a)).toEqual([b]);
 });

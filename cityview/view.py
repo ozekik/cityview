@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Literal
 
@@ -23,6 +23,7 @@ class BaseView(anywidget.AnyWidget):
     height = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     data = traitlets.Unicode().tag(sync=True)
     coordinate_system = traitlets.Enum(["geographic", "local"], default_value="geographic").tag(sync=True)
+    selected_objects = traitlets.List(traitlets.Dict()).tag(sync=True)
     layer_status = traitlets.Dict().tag(sync=True)
     click = traitlets.Dict(allow_none=True).tag(sync=True)
     layers = traitlets.List()
@@ -44,6 +45,36 @@ class BaseView(anywidget.AnyWidget):
         self.layers = list(layers)
         self.update()
         super().__init__()
+        self._click_handlers: list[Callable] = []
+        self.on_msg(self._handle_event)
+
+    def _handle_event(self, widget, content, buffers) -> None:
+        if content.get("event") == "click":
+            for handler in tuple(self._click_handlers):
+                handler(content["object"])
+
+    def on_click(self, handler: Callable, *, remove: bool = False) -> None:
+        """Notify the handler on each click, including deselection."""
+        if remove and handler in self._click_handlers:
+            self._click_handlers.remove(handler)
+        elif not remove and handler not in self._click_handlers:
+            self._click_handlers.append(handler)
+
+    def _layer_id(self, layer: str | None) -> str:
+        ids = [item.get("id") or str(i) for i, item in enumerate(self._layers)]
+        if layer is None and len(ids) == 1:
+            return ids[0]
+        if layer is None or layer not in ids:
+            raise ValueError("Specify a valid layer ID")
+        return layer
+
+    def select(self, object_id: str, *, layer: str | None = None) -> None:
+        ref = {"layerId": self._layer_id(layer), "objectId": object_id}
+        if ref not in self.selected_objects:
+            self.selected_objects = [*self.selected_objects, ref]
+
+    def clear_selection(self) -> None:
+        self.selected_objects = []
 
     def update(self) -> None:
         """Synchronize the current layer list with the frontend."""

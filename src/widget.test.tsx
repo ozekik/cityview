@@ -31,6 +31,7 @@ vi.mock("@anywidget/react", () => {
   };
 
   return {
+    useModel: () => ({ send: vi.fn() }),
     createRender: (factory: any) => {
       return factory;
     },
@@ -91,6 +92,7 @@ const initialiseDefaults = async (
   clearModelState();
 
   setModelState("layer_status", {});
+  setModelState("selected_objects", []);
   setModelState("mode", mode);
   setModelState("coordinate_system", "geographic");
   setModelState("width", "100%");
