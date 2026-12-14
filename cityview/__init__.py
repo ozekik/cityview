@@ -2,6 +2,7 @@ import importlib.metadata
 
 from .camera import MapViewState, VirtualViewState
 from .layers.cityjson import CityJSONLayer
+from .styles import CategoricalColor, ContinuousColor
 from .view import MapView, VirtualView
 
 try:
@@ -9,4 +10,4 @@ try:
 except importlib.metadata.PackageNotFoundError:
     __version__ = "unknown"
 
-__all__ = ["MapViewState", "VirtualViewState", "MapView", "VirtualView", "CityJSONLayer"]
+__all__ = ["CategoricalColor", "ContinuousColor", "MapViewState", "VirtualViewState", "MapView", "VirtualView", "CityJSONLayer"]

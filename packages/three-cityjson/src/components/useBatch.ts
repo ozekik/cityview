@@ -2,29 +2,11 @@ import { useLayoutEffect, useState } from "react";
 import { BatchedMesh, Color, MeshLambertMaterial } from "three";
 import type { Result } from "../CityJSONLoader";
 
-export type Colors = { default: string; select: string };
-
-export function objectColor(
-  data: { attributes?: Record<string, unknown> },
-  colors: Colors,
-  fill?: string,
-) {
-  // Accept simple attribute lookups without evaluating notebook code.
-  const match = fill?.match(
-    /^(?:item\s*=>\s*item\.)?attributes\.([\w-]+)$|^item\s*=>\s*item\.([\w-]+)$/,
-  );
-  const value = match ? data.attributes?.[match[1] ?? match[2]] : fill;
-  const valid =
-    typeof value === "string" &&
-    (/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value) ||
-      Object.prototype.hasOwnProperty.call(Color.NAMES, value));
-  return new Color(valid ? value : colors.default);
-}
-
+import { objectColor, type FillColor, type Colors } from "../layers/styles";
 export function useBatch(
   model: Result,
   colors: Colors,
-  fill?: string,
+  fill?: FillColor,
   selected?: ReadonlySet<string>,
   opacity = 1,
 ) {

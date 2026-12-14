@@ -16,3 +16,4 @@ export type {
   MapViewState,
   VirtualViewState,
 } from "./components/camera";
+export type { FillColor } from "./layers/styles";
