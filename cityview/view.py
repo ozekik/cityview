@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from logging import getLogger
+import warnings
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
 import anywidget
 import traitlets
 
-logger = getLogger(__name__)
+from .layers import BaseLayer
+
+Theme = Literal["light", "dark"]
 
 
 class BaseView(anywidget.AnyWidget):
@@ -15,17 +18,34 @@ class BaseView(anywidget.AnyWidget):
     _css = Path(__file__).parent / "static/widget.css"
 
     mode = traitlets.Unicode().tag(sync=True)
-
     theme = traitlets.Unicode("light").tag(sync=True)
-
     width = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     height = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
-
     data = traitlets.Unicode().tag(sync=True)
     click = traitlets.Dict(allow_none=True).tag(sync=True)
-
     layers = traitlets.List()
     _layers = traitlets.List().tag(sync=True)
+
+    def __init__(
+        self,
+        *,
+        mode: Literal["map", "virtual"],
+        layers: Iterable[BaseLayer] = (),
+        theme: Theme,
+        width: int | str,
+        height: int | str,
+    ) -> None:
+        self.mode = mode
+        self.theme = theme
+        self.width = width
+        self.height = height
+        self.layers = list(layers)
+        self.update()
+        super().__init__()
+
+    def update(self) -> None:
+        """Synchronize the current layer list with the frontend."""
+        self._layers = [layer.serialize() for layer in self.layers]
 
 
 class MapView(BaseView):
@@ -35,69 +55,37 @@ class MapView(BaseView):
     def __init__(
         self,
         *,
-        # layers: List[Layer] = [],
-        # initial_view_state: ViewState = ViewState(latitude=0, longitude=0, zoom=1),
+        layers: Iterable[BaseLayer] = (),
         width: int | str = "100%",
         height: int | str = 500,
-        theme: Literal["light", "dark"] = "dark",
-        map_style=None,
-        map_provider="carto",
-        api_keys=None,
-    ):
-        # self.inital_view_state = initial_view_state
-        # self.layers = layers
-        self.mode = "map"
-
-        self.theme = theme
-
+        theme: Theme = "dark",
+        map_style: str | None = None,
+        map_provider: str = "carto",
+        api_keys: dict[str, str] | None = None,
+    ) -> None:
+        if api_keys is not None or map_provider != "carto":
+            warnings.warn(
+                "api_keys and custom map_provider values are deprecated and "
+                "have no effect. Use map_style with a style URL.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         self.map_style = map_style or theme
         self.map_provider = map_provider
-
-        self.width = width
-        self.height = height
-
-        # self._tooltip = tooltip
-
-        # if map_style in DefaultBaseMap.short_names:
-        #     map_style = DefaultBaseMap.short_names[map_style]
-        # self.map_style = map_style
-
-        # self._initial_view_state = asdict(initial_view_state)
-        # self._layers = list(map(lambda x: x.serialize(), layers))
-
-        super().__init__()
-
-    def update(self):
-        self._layers = list(map(lambda x: x.serialize(), self.layers))
+        super().__init__(
+            mode="map", layers=layers, theme=theme, width=width, height=height
+        )
 
 
 class VirtualView(BaseView):
     def __init__(
         self,
         *,
-        # layers: List[Layer] = [],
-        # initial_view_state: ViewState = ViewState(latitude=0, longitude=0, zoom=1),
-        theme: Literal["light", "dark"] = "light",
+        layers: Iterable[BaseLayer] = (),
+        theme: Theme = "light",
         width: int | str = "100%",
         height: int | str = 500,
-    ):
-        # self.inital_view_state = initial_view_state
-        # self.layers = layers
-        self.mode = "virtual"
-
-        self.theme = theme
-
-        self.width = width
-        self.height = height
-        # self._tooltip = tooltip
-
-        # self._initial_view_state = asdict(initial_view_state)
-        # self._layers = list(map(lambda x: x.serialize(), layers))
-
-        super().__init__()
-
-    def update(self):
-        self._layers = list(map(lambda x: x.serialize(), self.layers))
-
-    # def update(self, data: str):
-    #     self.data = data
+    ) -> None:
+        super().__init__(
+            mode="virtual", layers=layers, theme=theme, width=width, height=height
+        )
