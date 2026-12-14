@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CityJSONLoader, type Result } from "../CityJSONLoader";
 import type { CityJSONLayer } from "../layers/CityJSONLayer";
-import { inferFormat } from "../parser/cityjson";
-import type { Point3D } from "../types/CityJSON";
+import { inferFormat } from "../core/parser/cityjson";
+import type { Point3D } from "../core/types/CityJSON";
 
 type Source = Pick<CityJSONLayer, "id" | "url" | "format"> & { text?: string };
 

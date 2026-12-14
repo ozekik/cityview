@@ -33,6 +33,7 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "earcut": "^3.2.4",
     "maplibre-gl": "^5.24.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
