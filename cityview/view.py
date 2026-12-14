@@ -25,9 +25,13 @@ class BaseView(anywidget.AnyWidget):
     width = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     height = traitlets.Union([traitlets.Unicode(), traitlets.Int()]).tag(sync=True)
     data = traitlets.Unicode().tag(sync=True)
-    coordinate_system = traitlets.Enum(["geographic", "local"], default_value="geographic").tag(sync=True)
+    coordinate_system = traitlets.Enum(
+        ["geographic", "local"], default_value="geographic"
+    ).tag(sync=True)
     selected_objects = traitlets.List(traitlets.Dict()).tag(sync=True)
-    initial_view_state = traitlets.Dict(default_value=None, allow_none=True).tag(sync=True)
+    initial_view_state = traitlets.Dict(default_value=None, allow_none=True).tag(
+        sync=True
+    )
     view_state = traitlets.Dict().tag(sync=True)
     _navigation = traitlets.Dict().tag(sync=True)
     layer_status = traitlets.Dict().tag(sync=True)
@@ -154,8 +158,13 @@ class MapView(BaseView):
         )
 
     def fly_to(
-        self, *, latitude: float, longitude: float, zoom: float | None = None,
-        pitch: float | None = None, bearing: float | None = None,
+        self,
+        *,
+        latitude: float,
+        longitude: float,
+        zoom: float | None = None,
+        pitch: float | None = None,
+        bearing: float | None = None,
     ) -> None:
         options = {"zoom": zoom, "pitch": pitch, "bearing": bearing}
         specified = {key: value for key, value in options.items() if value is not None}

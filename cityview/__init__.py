@@ -10,4 +10,12 @@ try:
 except importlib.metadata.PackageNotFoundError:
     __version__ = "unknown"
 
-__all__ = ["CategoricalColor", "ContinuousColor", "MapViewState", "VirtualViewState", "MapView", "VirtualView", "CityJSONLayer"]
+__all__ = [
+    "CategoricalColor",
+    "CityJSONLayer",
+    "ContinuousColor",
+    "MapView",
+    "MapViewState",
+    "VirtualView",
+    "VirtualViewState",
+]
