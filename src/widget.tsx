@@ -7,6 +7,9 @@ import {
   CityJSONLayer,
   type CityObjectEvent,
   type LayerStatus,
+  type Navigation,
+  type MapViewState,
+  type VirtualViewState,
   type ObjectRef,
   MapView,
   VirtualView,
@@ -61,6 +64,14 @@ export function WidgetView() {
     useModelState<ObjectRef[]>("selected_objects");
   const [mode] = useModelState<string>("mode");
 
+  const [initial] = useModelState<MapViewState | VirtualViewState | null>(
+    "initial_view_state",
+  );
+  const [navigation] =
+    useModelState<Navigation<MapViewState | VirtualViewState>>("_navigation");
+  const [, setViewState] = useModelState<MapViewState | VirtualViewState>(
+    "view_state",
+  );
   const [system] = useModelState<"geographic" | "local">("coordinate_system");
   const [width] = useModelState<number | string>("width");
   const [height] = useModelState<number | string>("height");
@@ -102,6 +113,9 @@ export function WidgetView() {
     >
       {mode === "map" ? (
         <MapView
+          initialViewState={(initial as MapViewState) ?? undefined}
+          navigation={navigation as Navigation<MapViewState>}
+          onViewStateChange={setViewState}
           layers={layers}
           selectedObjects={selected}
           onSelectionChange={setSelected}
@@ -112,6 +126,9 @@ export function WidgetView() {
         />
       ) : (
         <VirtualView
+          initialViewState={(initial as VirtualViewState) ?? undefined}
+          navigation={navigation as Navigation<VirtualViewState>}
+          onViewStateChange={setViewState}
           coordinateSystem={system}
           layers={layers}
           selectedObjects={selected}

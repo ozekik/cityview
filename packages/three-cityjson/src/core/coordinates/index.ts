@@ -29,3 +29,15 @@ export function offset(
 ) {
   return projections[system]([[point[0], point[1], 0]], origin)[0];
 }
+
+export function toLngLat(
+  x: number,
+  z: number,
+  [lat, lon]: Point3D,
+): [number, number] {
+  const scale = radius * Math.cos(lat * radians);
+  return [
+    lon + x / scale / radians,
+    Math.atan(Math.sinh(mercatorY(lat) - z / scale)) / radians,
+  ];
+}

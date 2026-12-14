@@ -1,3 +1,4 @@
+import type { CameraProps, VirtualViewState } from "./camera";
 import { Canvas } from "@react-three/fiber";
 import type { CoordinateSystem } from "../core";
 import { themes } from "../themes";
@@ -11,8 +12,15 @@ export default function VirtualView({
   onStatus,
   theme = "light",
   background = themes[theme].background,
+  initialViewState,
+  navigation,
+  onViewStateChange,
   ...props
-}: ViewProps & { coordinateSystem?: CoordinateSystem; background?: string }) {
+}: ViewProps &
+  CameraProps<VirtualViewState> & {
+    coordinateSystem?: CoordinateSystem;
+    background?: string;
+  }) {
   const { models, origin } = useModels(layers, onStatus, coordinateSystem);
   return (
     <div style={{ background, width: "100%", height: "100%" }}>
@@ -20,7 +28,14 @@ export default function VirtualView({
         camera={{ position: [0, 1000, 1000], near: 0.1, far: 40000 }}
         flat
       >
-        <Controls />
+        <Controls
+          models={models}
+          system={coordinateSystem}
+          origin={origin}
+          initialViewState={initialViewState}
+          navigation={navigation}
+          onViewStateChange={onViewStateChange}
+        />
         <CityScene
           models={models}
           origin={origin}
