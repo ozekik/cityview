@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.16.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install uv
+        run: python -m pip install uv==0.13.13
+
+      - name: Install Python dependencies
+        run: uv sync --locked --no-dev --group test
+
+      - name: Type-check TypeScript sources
+        run: pnpm run typecheck
+
+      - name: Run TypeScript tests
+        run: pnpm test
+
+      - name: Run Python tests
+        run: uv run --no-sync pytest
+
+      - name: Verify widget, npm package and Python distributions
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: bash scripts/check-distributions.sh
