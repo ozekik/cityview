@@ -19,14 +19,14 @@ CityView
    views
    layers
 
-Start with the :doc:`quickstart` to explore buildings around Daiba Station.
+See the :doc:`quickstart`.
 
 .. figure:: ../assets/virtualview-light-sshot_01.png
-   :alt: Buildings around Daiba Station rendered in a light scene
+   :alt: 3D building models against a light background
 
    Use :class:`cityview.VirtualView` to inspect geometry in a standalone scene.
 
 .. figure:: ../assets/mapview-dark-sshot_01.png
-   :alt: Daiba buildings on a dark street map
+   :alt: 3D building models on a dark street map
 
-   Use :class:`cityview.MapView` to see the buildings in their geographic context.
+   Use :class:`cityview.MapView` to overlay geometry on a basemap.
