@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+### Changes
+
+- `MapView` now fits visible layers on initial load and reset unless
+  `initial_view_state` is set.
+
 ## 0.3.1
 
 ### Fixes
