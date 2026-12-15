@@ -16,7 +16,7 @@ import {
   VirtualView,
 } from "three-cityjson";
 
-import "maplibre-gl/dist/maplibre-gl.css";
+import cityviewCss from "three-cityjson/style.css?raw";
 
 export type SerializedLayer = {
   url?: string;
@@ -116,11 +116,13 @@ export function WidgetView() {
 
   return (
     <root.div
+      className="cityview-widget"
       style={{
         width: Number.isFinite(width) ? `${width}px` : width,
         height: Number.isFinite(height) ? `${height}px` : height,
       }}
     >
+      <style>{cityviewCss}</style>
       {mode === "map" ? (
         <MapView
           initialViewState={(initial as MapViewState) ?? undefined}

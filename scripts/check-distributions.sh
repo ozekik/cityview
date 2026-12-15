@@ -6,7 +6,6 @@ trap 'rm -rf "$work"' EXIT
 
 pnpm run build
 git diff --exit-code --stat -- cityview/static
-pnpm -F three-cityjson build
 npm pack ./packages/three-cityjson --pack-destination "$work" --silent
 uv build --out-dir "$work"
 cp -R tests "$work/"

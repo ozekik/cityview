@@ -1,10 +1,10 @@
 {
   "private": true,
   "scripts": {
-    "build": "node ./build.mjs",
-    "dev": "nodemon --watch src/ --exec \"pnpm run build\" --ext js,json,ts,tsx,css",
+    "build": "pnpm -F three-cityjson build && node ./build.mjs",
+    "dev": "nodemon --watch src/ --watch packages/three-cityjson/src/ --exec \"pnpm run build\" --ext js,json,ts,tsx,css",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "pnpm -F three-cityjson build && vitest run",
     "loader": "pnpm -F \"three-cityjson\""
   },
   "type": "module",
@@ -12,7 +12,6 @@
     "@anywidget/react": "0.2.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "maplibre-gl": "^5.24.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-shadow": "^20.6.0",

@@ -56,15 +56,6 @@ vi.mock("@anywidget/react", () => {
   };
 });
 
-vi.mock("react-shadow", () => {
-  return {
-    default: {
-      div: ({ children, ...props }: any) =>
-        React.createElement("div", props, children),
-    },
-  };
-});
-
 let mapViewSpy: MockInstance<typeof threeCityjson.MapView>;
 let virtualViewSpy: MockInstance<typeof threeCityjson.VirtualView>;
 
@@ -170,12 +161,15 @@ describe("WidgetView", () => {
       },
     ]);
 
-    render(<WidgetView />);
+    const { container } = render(<WidgetView />);
 
     await waitFor(() => {
       expect(mapViewSpy).toHaveBeenCalled();
     });
 
+    const shadow = container.firstElementChild?.shadowRoot;
+    expect(shadow?.querySelector("style")?.textContent).toContain(".maplibregl-map");
+    expect(container.querySelector("style")).toBeNull();
     expect(virtualViewSpy).not.toHaveBeenCalled();
     const lastCall = mapViewSpy.mock.lastCall![0];
     expect(lastCall.layers).toHaveLength(1);
