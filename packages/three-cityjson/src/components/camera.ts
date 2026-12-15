@@ -1,5 +1,6 @@
 import { Box3, Vector3 } from "three";
 import { offset, toLngLat, type CoordinateSystem, type Point3D } from "../core";
+import type { CityJSONLayer } from "../layers/CityJSONLayer";
 import type { Model } from "./useModels";
 import type { ObjectRef } from "./selection";
 
@@ -48,6 +49,22 @@ export function bounds(
           box.expandByPoint(new Vector3(lon, lat, 0));
         }
     }
+  }
+  return box.isEmpty() ? undefined : box;
+}
+
+export function initialMapBounds(layers: CityJSONLayer[], models: Model[]) {
+  const box = new Box3();
+  for (const layer of layers) {
+    if (!layer.visible || !layer.bounds) continue;
+    const [west, south, east, north] = layer.bounds;
+    box.expandByPoint(new Vector3(west, south, 0));
+    box.expandByPoint(new Vector3(east, north, 0));
+  }
+  const unbounded = models.filter(({ layer }) => !layer.bounds);
+  if (unbounded.length) {
+    const loaded = bounds(unbounded, unbounded[0].result.origin, "map");
+    if (loaded) box.union(loaded);
   }
   return box.isEmpty() ? undefined : box;
 }

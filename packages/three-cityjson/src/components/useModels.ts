@@ -26,7 +26,7 @@ export type LayerStatus = Record<
   | { status: "loading" | "ready" | "empty" | "outside" }
   | { status: "error"; message: string }
 >;
-type Scene = { models: Model[]; origin?: Point3D; system?: CoordinateSystem };
+type Scene = { waitingForBounds?: boolean; models: Model[]; origin?: Point3D; system?: CoordinateSystem };
 
 type Resource = {
   key: number;
@@ -122,6 +122,10 @@ export function useModels(
           : undefined;
       setScene((previous) => ({
         models: visible,
+        waitingForBounds: layers.some(
+          (layer, i) =>
+            layer.visible && !layer.bounds && status[ids[i]].status === "loading",
+        ),
         system,
         origin:
           previous.system === system ? (previous.origin ?? origin) : origin,

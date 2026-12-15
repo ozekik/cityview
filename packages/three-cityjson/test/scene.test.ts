@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { CityJSONLoader } from "../src/CityJSONLoader";
 import { CityJSONLayer } from "../src/layers/CityJSONLayer";
 import { useModels } from "../src/components/useModels";
+import { initialMapBounds } from "../src/components/camera";
 import { useBatch } from "../src/components/useBatch";
 import { offset } from "../src/core/coordinates";
 
@@ -332,4 +333,22 @@ it("shows ready layers and shares pending requests during style updates", async 
   await act(async () => finish(new Response(text(140))));
   expect(view.result.current.models).toHaveLength(2);
   view.unmount();
+});
+
+it("fits visible geometry and declared tiles before tile loading", async () => {
+  const model = new CityJSONLayer(text(139));
+  const tile = new CityJSONLayer(null);
+  tile.bounds = [140, 36, 141, 37];
+  const hidden = new CityJSONLayer(null);
+  hidden.bounds = [0, 0, 1, 1];
+  hidden.visible = false;
+  const layers = [model, tile, hidden];
+  const { result } = renderHook(useModels, { initialProps: layers });
+  await waitFor(() => expect(result.current.models).toHaveLength(1));
+  expect(result.current.waitingForBounds).toBe(false);
+  const box = initialMapBounds(layers, result.current.models)!;
+  expect(box.min.x).toBeCloseTo(139);
+  expect(box.min.y).toBeCloseTo(35);
+  expect(box.max.toArray()).toEqual([141, 37, 0]);
+  expect(initialMapBounds([hidden], [])).toBeUndefined();
 });

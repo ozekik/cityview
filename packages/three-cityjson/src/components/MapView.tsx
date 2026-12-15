@@ -1,11 +1,13 @@
 import { mapDistance, type Viewport } from "../layers/viewport";
-import { bounds, type MapViewState, type CameraProps } from "./camera";
+import { bounds, initialMapBounds, type MapViewState, type CameraProps } from "./camera";
 import { useEffect, useState, useRef } from "react";
 import Map, { type MapRef, NavigationControl } from "react-map-gl/maplibre";
 import { Canvas } from "react-three-map/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import CityScene, { type ViewProps } from "./CityScene";
 import { useModels } from "./useModels";
+
+const DEFAULT_ZOOM = 13;
 
 const MAP_STYLES = {
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
@@ -26,20 +28,20 @@ export default function MapView({
     distance: 0,
     bounds: undefined,
   });
-  const { models, origin } = useModels(
+  const { models, origin, waitingForBounds } = useModels(
     layers,
     onStatus,
     "geographic",
     viewport,
   );
-  const tile = layers.find((layer) => layer.bounds)?.bounds;
+  const tile = layers.find((layer) => layer.visible && layer.bounds)?.bounds;
   const anchor =
     initialViewState ??
     (tile
       ? {
           longitude: (tile[0] + tile[2]) / 2,
           latitude: (tile[1] + tile[3]) / 2,
-          zoom: 13,
+          zoom: DEFAULT_ZOOM,
           pitch: 40,
           bearing: 0,
         }
@@ -72,14 +74,18 @@ export default function MapView({
     if (!map) return;
     const seq = navigation?.seq ?? 0;
     if (seq === last.current) return;
-    if (navigation?.action === "fit" || navigation?.action === "focus") {
-      if (!origin) return;
-      const box = bounds(
-        models,
-        origin,
-        "map",
-        navigation.action === "focus" ? navigation : undefined,
-      );
+    const autoFit = !initialViewState &&
+      (!navigation?.action || navigation.action === "reset");
+    if (autoFit || navigation?.action === "fit" || navigation?.action === "focus") {
+      if (autoFit && waitingForBounds !== false) return;
+      const box = autoFit
+        ? initialMapBounds(layers, models)
+        : origin && bounds(
+            models,
+            origin,
+            "map",
+            navigation?.action === "focus" ? navigation : undefined,
+          );
       if (!box) return;
       map.fitBounds(
         [
@@ -97,28 +103,20 @@ export default function MapView({
         bearing: bearing ?? map.getBearing(),
       });
     } else {
-      if (!anchor && !origin) return;
-      const state = anchor ?? {
-        latitude: origin![0],
-        longitude: origin![1],
-        zoom: 13,
-        pitch: 40,
-        bearing: 0,
-      };
-      if (!anchor && !navigation?.action) {
-        // Keep any zoom, pitch and bearing changes made during the initial load.
-        map.setCenter([state.longitude, state.latitude]);
-      } else {
-        map.jumpTo({ ...state, center: [state.longitude, state.latitude] });
-        onViewStateChange?.(state);
-      }
+      if (!initialViewState) return;
+      const { longitude, latitude } = initialViewState;
+      map.jumpTo({ ...initialViewState, center: [longitude, latitude] });
+      onViewStateChange?.(initialViewState);
     }
     last.current = seq;
-  }, [map, origin, models, anchor, navigation, onViewStateChange]);
+  }, [map, origin, models, layers, waitingForBounds, initialViewState, navigation, onViewStateChange]);
 
   return (
     <Map
       ref={setMap}
+      onMoveStart={(event) => {
+        if (event.originalEvent && !navigation?.action) last.current = 0;
+      }}
       onMoveEnd={({
         viewState: { latitude, longitude, zoom, bearing, pitch },
       }) => onViewStateChange?.({ latitude, longitude, zoom, bearing, pitch })}
@@ -126,7 +124,7 @@ export default function MapView({
         anchor ?? {
           latitude: 0,
           longitude: 0,
-          zoom: 13,
+          zoom: DEFAULT_ZOOM,
           pitch: 40,
         }
       }
