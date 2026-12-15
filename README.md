@@ -124,25 +124,6 @@ uv run --locked --isolated jupyter lab
 
 Run `pnpm run build` after changing the frontend.
 
-## Documentation
-
-Build the Sphinx documentation from the repository root with Python 3.13
-or later. The build executes the notebook examples using the bundled sample.
-
-```bash
-uv run --locked --group docs task docs-build
-```
-
-Open `docs/_build/html/index.html` or run `uv run --group docs task docs-open` on macOS.
-
-For live reload at http://127.0.0.1:8000, run:
-
-```bash
-uv run --locked --group docs task docs-watch
-```
-
-To rebuild and publish to the `gh-pages` branch, run `uv run --group docs task docs-deploy`.
-
 ## Roadmap
 
 - [ ] Online viewer

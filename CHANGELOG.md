@@ -10,7 +10,7 @@
 ### Documentation
 
 - Add a Sphinx quickstart with executable examples, a Python API reference,
-  and [local preview instructions](README.md#documentation).
+  and live preview support.
 
 ## 0.3.0
 
