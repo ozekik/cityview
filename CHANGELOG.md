@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1
+
+### Fixes
+
+- Apply the styles bundled with `three-cityjson` inside the widget's shadow
+  DOM so MapLibre controls render correctly without affecting the notebook page.
+
+### Documentation
+
+- Add a Sphinx quickstart with executable examples, a Python API reference,
+  and [local preview instructions](README.md#documentation).
+
 ## 0.3.0
 
 ### Compatibility
