@@ -22,6 +22,7 @@ docs = [
     "sphinx-autobuild>=2025.8.25",
     "sphinx-book-theme>=1.4.0",
     "sphinx-copybutton>=0.5.2",
+    "taskipy>=1.14.1",
 ]
 dev = [
     { include-group = "test" },
@@ -33,6 +34,12 @@ test = [
     "coverage[toml]>=7.18.0,<8",
     "pytest-cov>=7.1.0,<8",
 ]
+
+[tool.taskipy.tasks]
+docs-build = "sphinx-build -M clean docs docs/_build && sphinx-build -M html docs docs/_build -W"
+docs-watch = "sphinx-autobuild --watch README.md -d docs/_build/doctrees docs docs/_build/html"
+docs-open = "open docs/_build/html/index.html"
+docs-deploy = "task docs-build && pnpx gh-pages -d docs/_build/html -f --nojekyll"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
